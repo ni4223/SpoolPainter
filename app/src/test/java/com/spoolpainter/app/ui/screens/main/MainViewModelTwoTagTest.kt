@@ -433,4 +433,115 @@ class MainViewModelTwoTagTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    // ── U34 / UI-76 — a declined vendor tag must not stay "to map" ──────────
+
+    private val vendorUid = CardUid("11223344")
+
+    /** A Read of a vendor tag: the nfc.state Success collector makes it the
+     *  remembered tag (observedTagKind = Vendor), which turns Write into Map tag. */
+    private fun stageReadVendorTag(vm: MainViewModel) {
+        primeFormForWrite(vm)
+        spoolman.setSpools(listOf(sampleSpool, sampleSpool.copy(id = 43)))
+        vm.onSpoolSelected(sampleSpool)
+        nfc.pushState(
+            com.spoolpainter.app.domain.primitives.NfcResult.Success(
+                vendorUid, TagClassification.Vendor("MifareClassic"),
+            ),
+        )
+        assertEquals(ObservedTagKind.Vendor, vm.state.value.observedTagKind)
+        assertEquals(vendorUid, vm.state.value.observedTagUid)
+    }
+
+    private fun assertNoRememberedTag(vm: MainViewModel) {
+        assertEquals(ObservedTagKind.None, vm.state.value.observedTagKind)
+        assertNull(vm.state.value.observedTagUid)
+    }
+
+    @Test
+    fun `U34 D1 - declined move on a Pair-another vendor tag leaves no remembered tag`() = runTest {
+        val vm = newVm()
+        stagePromptingPairAnother(vm)
+        twoTag.nextResult = TwoTagResult.VendorTagRejected(vendorUid)
+        vendorUidOnlyPair.nextResult =
+            com.spoolpainter.app.domain.usecases.VendorUidOnlyPairResult.Cancelled("repair declined")
+
+        vm.onPairAnotherTagAccepted()
+
+        assertEquals(1, vendorUidOnlyPair.invokeCalls)
+        assertEquals(vendorUid, vendorUidOnlyPair.lastInput?.observedUid)
+        assertEquals(ActiveFlow.Idle, vm.state.value.activeFlow)
+        assertNoRememberedTag(vm)
+    }
+
+    @Test
+    fun `U34 D1 - failed Pair-another vendor link leaves no remembered tag`() = runTest {
+        val vm = newVm()
+        stagePromptingPairAnother(vm)
+        twoTag.nextResult = TwoTagResult.VendorTagRejected(vendorUid)
+        vendorUidOnlyPair.nextResult =
+            com.spoolpainter.app.domain.usecases.VendorUidOnlyPairResult.SpoolmanFailed(
+                vendorUid, SpoolmanOutcome.NetworkError(java.io.IOException("offline")),
+            )
+
+        vm.onPairAnotherTagAccepted()
+
+        assertEquals(ActiveFlow.Idle, vm.state.value.activeFlow)
+        assertNoRememberedTag(vm)
+    }
+
+    @Test
+    fun `U34 D2 - Cancel on Move it after Map tag forgets the read vendor tag`() = runTest {
+        val vm = newVm()
+        stageReadVendorTag(vm)
+        vendorUidOnlyPair.nextResult =
+            com.spoolpainter.app.domain.usecases.VendorUidOnlyPairResult.Cancelled("repair declined")
+
+        vm.onWriteTapped()
+
+        assertEquals(1, vendorUidOnlyPair.invokeCalls)
+        assertEquals(ActiveFlow.Idle, vm.state.value.activeFlow)
+        assertNoRememberedTag(vm)
+    }
+
+    @Test
+    fun `U34 D2 - Spoolman failure or timeout after Map tag keeps the tag for a retry`() = runTest {
+        val vm = newVm()
+        stageReadVendorTag(vm)
+        vendorUidOnlyPair.nextResult =
+            com.spoolpainter.app.domain.usecases.VendorUidOnlyPairResult.SpoolmanFailed(
+                vendorUid, SpoolmanOutcome.NetworkError(java.io.IOException("offline")),
+            )
+        vm.onWriteTapped()
+        assertEquals(ObservedTagKind.Vendor, vm.state.value.observedTagKind)
+        assertEquals(vendorUid, vm.state.value.observedTagUid)
+
+        vendorUidOnlyPair.nextResult =
+            com.spoolpainter.app.domain.usecases.VendorUidOnlyPairResult.Cancelled("timeout")
+        vm.onWriteTapped()
+        assertEquals(2, vendorUidOnlyPair.invokeCalls)
+        assertEquals(ObservedTagKind.Vendor, vm.state.value.observedTagKind)
+        assertEquals(vendorUid, vm.state.value.observedTagUid)
+    }
+
+    @Test
+    fun `U34 D3 - the Spool field X forgets the read vendor tag`() = runTest {
+        val vm = newVm()
+        stageReadVendorTag(vm)
+
+        vm.onSpoolSelected(null)
+
+        assertNoRememberedTag(vm)
+    }
+
+    @Test
+    fun `U34 - picking another spool from the dropdown keeps the read vendor tag`() = runTest {
+        val vm = newVm()
+        stageReadVendorTag(vm)
+
+        vm.onSpoolSelected(sampleSpool.copy(id = 43))
+
+        assertEquals(ObservedTagKind.Vendor, vm.state.value.observedTagKind)
+        assertEquals(vendorUid, vm.state.value.observedTagUid)
+    }
 }

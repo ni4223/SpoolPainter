@@ -3128,3 +3128,17 @@ Resume artefact lists: copy/paste-ready build commands, milestone-by-milestone t
 **Context**: Operations — release baseline.
 
 ---
+## Construction — U34 planned (UI-76), release on hold
+**Timestamp**: 2026-11-29T22:15:00Z
+**User Input**: "Can you send and relase with this changes" / (AskUserQuestion) Version: "2.4.3 / 119 (Recommended)"; Send: "lets fix thT UI 67 BEFORE WE RELEASE"
+**AI Response**: Release 2.4.3 / 119 put on hold. Read "UI 67" as UI-76 (UI-67 is the Clear button, shipped in 2.4.1). Wrote U34 Part 1 plan: cause verified by code read; D1 (Pair another vendor tag isn't remembered), D2 (Cancel on Move it forgets the tag), D3 (✕ keeps it) proposed. No code.
+**Context**: Construction — U34 Part 1, awaiting D1-D3 and approval.
+
+---
+## Construction — U34 code and device check
+**Timestamp**: 2026-11-29T14:40:00Z
+**User Input**: (AskUserQuestion) D1 "No, never remember it (Recommended)"; D2 "Yes, forget it (Recommended)"; D3 "Yes, ✕ forgets it too" / "connected" / "done" / "why would it say move itr?" / "no it is not, it doesnt work this way" / "it changes to wite if i pick 137 nw" / "did the test" / "ok" / "yes write"
+**AI Response**: Implemented D1-D3 in MainViewModel; 6 tests in MainViewModelTwoTagTest (4 failed before the fix, 2 guards passed); 720 tests green, lint unchanged. Device: all checks passed. Corrected my check 2 after the maintainer pointed out that a Read of a linked tag selects its own spool (verified in ReadAndPairUseCase).
+**Context**: Construction — U34 done; awaiting code approval and release scope.
+
+---

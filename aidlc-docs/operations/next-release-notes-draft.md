@@ -43,8 +43,8 @@ counts and track split are written at upload time, following
 
 ## Next version (after 2.4.2): merged, not released
 
-118 is already on Open testing, so these go in the next version (119+;
-version name not decided).
+118 is already on Open testing, so these go in **2.4.3 / versionCode 119**
+(maintainer, 2026-11-29).
 
 - **U31 / UI-73 + UI-56 — NFC no longer gets stuck (#18; PRs #21 and #22 by
   printing-enthusiast).** If a read or write goes wrong, Read and Write work
@@ -52,3 +52,8 @@ version name not decided).
   longer cut off halfway, which left the tag written but Spoolman not updated.
   A Read right after a Write waits for a tap instead of calling the tag blank.
   The "Linking tag to spool" step can be cancelled with the Write button.
+- **U34 / UI-76 — a vendor tag you said no to is forgotten.** After you press
+  Cancel on "Move it", the app no longer keeps that tag ready to map, so the
+  Write button doesn't turn into Map tag and offer the same move again without
+  a tap. The ✕ on the Spool field also forgets a read vendor tag; read it again
+  to map it.

@@ -838,6 +838,11 @@ class MainViewModel @Inject constructor(
                         prefilledEmptySpoolWeightG = null,
                     ),
                     spoolman = current.spoolman.copy(selectedSpoolId = null),
+                    // UI-76 (U34 D3, maintainer's choice): the X also forgets
+                    // a read vendor tag, so Map tag can't re-use it. Picking
+                    // another spool without the X keeps it.
+                    observedTagKind = ObservedTagKind.None,
+                    observedTagUid = null,
                 )
             }
             selectionFormSnapshot = null
@@ -1710,13 +1715,11 @@ class MainViewModel @Inject constructor(
                     _state.update { it.copy(activeFlow = ActiveFlow.Idle) }
                     _effects.trySend(UiEffect.ShowSnackbar("Vendor tag. Pick a spool first."))
                 } else {
-                    _state.update {
-                        it.copy(
-                            activeFlow = ActiveFlow.PairingVendorUidOnly,
-                            observedTagKind = ObservedTagKind.Vendor,
-                            observedTagUid = result.uid,
-                        )
-                    }
+                    // UI-76 (U34 D1): the tag goes straight into the input
+                    // below and is NOT made the remembered vendor tag. That
+                    // would turn Write into Map tag and, after a declined or
+                    // failed link, re-offer it with no new tap.
+                    _state.update { it.copy(activeFlow = ActiveFlow.PairingVendorUidOnly) }
                     // Stored in writeJob (superseding the completing two-tag
                     // job) so the PairingVendorUidOnly Write-toggle cancel
                     // actually reaches this coroutine.
@@ -1888,7 +1891,21 @@ class MainViewModel @Inject constructor(
                 )
             }
             is VendorUidOnlyPairResult.Cancelled -> {
-                _state.update { it.copy(activeFlow = ActiveFlow.Idle) }
+                // UI-76 (U34 D2): Cancel on "Move it" means "leave the tag on
+                // its spool", so forget it; Map tag would only re-offer the
+                // same move. A timeout keeps it for a retry.
+                val declined = result.reason.startsWith("repair declined", ignoreCase = true)
+                _state.update {
+                    if (declined) {
+                        it.copy(
+                            activeFlow = ActiveFlow.Idle,
+                            observedTagKind = ObservedTagKind.None,
+                            observedTagUid = null,
+                        )
+                    } else {
+                        it.copy(activeFlow = ActiveFlow.Idle)
+                    }
+                }
                 // Suppress on explicit user decline (RepairConfirmSheet Cancel)
                 // — same UI-12 logic as create-and-pair.
                 if (!result.reason.startsWith("repair declined", ignoreCase = true) &&

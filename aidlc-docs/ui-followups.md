@@ -3664,7 +3664,7 @@ save that spool in SpoolPainter.
 
 ## UI-76 — A declined vendor tag stays "to map" and Map tag reuses it without a tap (BUG)
 
-**State**: open, no unit yet. Found 2026-11-29 during the U31 device checks (not
+**State**: **fixed 2026-11-29 in U34** (`construction/plans/u34-declined-vendor-tag-code-generation-plan.md`): 720 tests, device-checked; for 2.4.3. Decided: Pair-another vendor tag isn't remembered, Cancel on "Move it" forgets it, the Spool ✕ forgets it. Found 2026-11-29 during the U31 device checks (not
 caused by PR #21 or #22; the same code is on `v2` `c4f9097`, so 2.4.2 has it).
 **Severity**: medium. Nothing is changed without the user confirming the "Move it"
 sheet, but the app links a tag the user never tapped this time, and from the

@@ -882,3 +882,12 @@ Production is still 2.3.1 as far as these docs know.
 - UI-76 unit; then the earlier queue: UI-64, U30 (PR #14), UI-53, U29 (PR #20).
   PR #17 and #20 were stacked on #15 and need rebasing onto `v2`.
 - Owed replies: #11, #19, PR #20.
+
+### 2026-11-29 — U34 ([[UI-76]]) done, release 2.4.3 / 119 next
+
+Maintainer: fix UI-76 before releasing. Decided D1 (Pair-another vendor tag is not
+remembered), D2 (Cancel on "Move it" forgets it), **D3 (the Spool ✕ forgets it
+too; maintainer's choice over the recommendation)**. Three edits in
+`MainViewModel`, 6 tests (4 failed before the fix), **720** green, lint unchanged.
+Device check passed (U34 plan S5). Version for the release: **2.4.3 / 119** with
+U31 + U34. "Send" scope (GitHub release or build only) still open.
