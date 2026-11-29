@@ -1,6 +1,6 @@
 # Next release — draft notes: 2.4.2 (versionCode 118)
 
-**Status**: draft. Version decided 2026-11-22 by the maintainer ("just next
+**Status**: 2.4.2 sections shipped (118, Open testing); U31 + U34 in **2.4.3 / 119**, see `v2.4.3-release-notes.md`. Version decided 2026-11-22 by the maintainer ("just next
 version"): **2.4.2 / versionCode 118** (117 was uploaded, then blocked at review), set in `app/build.gradle.kts`. 116 /
 2.4.1 is on Open testing; Production is on 2.3.1. Final Play text, character
 counts and track split are written at upload time, following

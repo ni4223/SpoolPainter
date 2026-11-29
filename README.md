@@ -3,7 +3,7 @@
 
 Android app for managing 3D printer filament spools via NFC tags. Reads / writes filament metadata in [OpenSpool](https://openspool.io/) format and syncs with a self-hosted [Spoolman](https://github.com/Donkie/Spoolman) inventory.
 
-`v2.4.1` · `applicationId` `com.spoolpainter.app` · `minSdk 29` (Android 10+) · `targetSdk 36`
+`v2.4.3` · `applicationId` `com.spoolpainter.app` · `minSdk 29` (Android 10+) · `targetSdk 36`
 
 ### [Get it on Google Play](https://play.google.com/store/apps/details?id=com.spoolpainter.app)
 
@@ -42,6 +42,23 @@ It is a single-user, sideloadable Android app. No accounts, no cloud, no analyti
 | Type to search the pickers |
 |---|
 | ![Spool picker filtered live by a typed query](screenshots/11-search.png) |
+
+## What's new in v2.4.3
+
+- **Read and Write no longer stay greyed out after a read or write fails.** Previously some failures left both buttons disabled until you restarted the app.
+- **A slow tag write is no longer cut off.** The 15-second wait now only covers waiting for your tap; the write itself gets its own time, so a slow write no longer ends with the tag written but Spoolman not updated.
+- **Read right after a Write waits for a tap.** It used to reuse the tag you had just written and could call it blank.
+- **A vendor tag you said no to is forgotten.** After you press Cancel on "Move it", the Write button no longer turns into Map tag and offers the same move again without a tap. The ✕ on the Spool field also forgets a read vendor tag.
+- **"Linking tag to spool" can be cancelled** with the Write button.
+
+Thanks to printing-enthusiast for the NFC fixes (#21, #22).
+
+## What's new in v2.4.2
+
+- **Transparent Spoolman colours show correctly.** A colour with transparency below 100% in Spoolman now shows its real colour, and saving no longer overwrites it or drops the transparency.
+- **Weight edits on an existing spool save (#12).** Save is no longer greyed out for filaments without a temperature or colour, remaining weight above the starting weight saves exactly, and Save says "No changes" when nothing changed.
+- **Newer Snapmaker tags read (#10).** All of Snapmaker's current material and type codes, including Starlight and Aero (sub types 9-16 by studiofuga, #13). An unknown code still reads.
+- **Installs on devices without NFC.** Read and Write say the device has no NFC; editing spools in Spoolman still works.
 
 ## What's new in v2.4.1
 
