@@ -3107,3 +3107,17 @@ Resume artefact lists: copy/paste-ready build commands, milestone-by-milestone t
 **Context**: Construction — U31 S5 done, S6 awaiting approval.
 
 ---
+## Construction — U31 S6 merged and pushed
+**Timestamp**: 2026-11-29T21:37:00Z
+**User Input**: (AskUserQuestion) "I merge both (Recommended)"
+**AI Response**: Merged #21 (7f942e3) and #22 (8529d05, §2b resolution) into v2; app/ identical to the device-tested tree 83be39c. Docs commit a857ff9 (U31 plan, UI-73/UI-56 fixed, UI-76, release-notes draft, aidlc-state session). Token scan of the push: 0 hits. Pushed c4f9097..a857ff9; GitHub marks #21 and #22 MERGED. Replies on #18 and #22 drafted, not posted.
+**Context**: Construction — U31 S6 done; S7 reply awaiting approval.
+
+---
+## Construction — U31 S7 replies
+**Timestamp**: 2026-11-29T21:50:00Z
+**User Input**: "what do you mean here  The case where NFC goes dead without any tap is a separate fix I have planned, so I'll leave this open until both ship." / "dont mention naything about nfc going ead part" / "ok"
+**AI Response**: Explained that the draft wrongly pointed at UI-53; #18's open trigger 2 (hung Ndef.connect) is a different cause with no proven fix. Cut that part as asked. Posted #18 comment 7263123892 and #22 comment 7263124138. #18 left open. U31 complete.
+**Context**: Construction — U31 S7 done.
+
+---

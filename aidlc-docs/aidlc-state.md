@@ -877,7 +877,7 @@ with the maintainer's OK). #44 untouched (`BDAEC035`).
 uploaded. Open: rebuild 118 with U31, or ship it next.
 
 **Open after this session**
-- Reply on #18, and a merge note on #22 (drafted, need approval).
+- Posted 2026-11-29: #18 (thanks, merged, next release; nothing on the open trigger) and the #22 merge note. #18 stays open.
 - UI-76 unit; then the earlier queue: UI-64, U30 (PR #14), UI-53, U29 (PR #20).
   PR #17 and #20 were stacked on #15 and need rebasing onto `v2`.
 - Owed replies: #11, #19, PR #20.

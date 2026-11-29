@@ -1,7 +1,7 @@
 # U31 — Code Generation Plan
 
 **Unit**: U31 — NFC flow hardening from external PR #15, split and fixed (UI-73)
-**Opened**: 2026-11-22 (planning only, Part 1). **Not started.**
+**Opened**: 2026-11-22 (planning only, Part 1). **Complete 2026-11-29** (merged as #21 + #22).
 **Per-unit gate**: FD / NFR-R / NFR-D / Infra-D **SKIP**. The code is an external
 contribution; this unit is: ask for a split and one fix, review, verify, merge.
 **Source**: GitHub #18 (printing-enthusiast), external **PR #15** (same author),
@@ -163,8 +163,13 @@ and both vendor UID-only paths keep `writeTimeoutMs` (HTTP-only), as intended.
 - [x] **S6** — GitHub (approval needed): merge PR-A and PR-B into `v2`.
   **Approved 2026-11-29** ("I merge both"). Merged locally: `7f942e3` (#21),
   `8529d05` (#22, §2b resolution). `app/` is identical to the device-tested
-  tree `83be39c`. Push pending at the time of writing.
-- [ ] **S7** — Docs: UI-73 and UI-56 state, release notes, `aidlc-state.md`.
+  tree `83be39c`. Pushed 2026-11-29 (`a857ff9`); GitHub shows both PRs MERGED.
+- [x] **S7** — Docs: UI-73 and UI-56 state, release notes, `aidlc-state.md`.
+  **Done 2026-11-29.** Replies posted with the maintainer's OK (the maintainer cut
+  the part about NFC going dead): #18 comment 7263123892 ("Thanks for the fixes.
+  #21 and #22 are merged into `v2` and will be in the next release."), #22
+  comment 7263124138 (the conflict resolution). #18 left open, no reason given.
+  *Original S7 text, superseded:*
   Reply on #18: Layers 1-2 are fixed; the "dead until restart" symptom is
   [[UI-53]], still open with its own plan
   (`construction/plans/parked-ui53-nfc-dispatch-rearm-plan.md`).
