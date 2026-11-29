@@ -58,6 +58,47 @@ prefer."*
 - **Stacking:** PR #17 and PR #20 are stacked on PR #15, so they will need
   rebasing once PR #15 is split.
 
+## §2b Review of the split PRs (2026-11-29, static, verified by code read)
+
+**S3 criteria**
+- **UID survives a failed write.** `NfcResult.Error` has `uid: CardUid? = null`.
+  All three write-path Error sites in `runWriteThenVerify` pass `raw.uid` (vendor
+  pre-block, `NonNdefTagException`, write throw). `CreateAndPairUseCase`,
+  `TwoTagUseCase` and `RawWriteUseCase` read `outcome.uid`, not the buffer. The
+  standalone-verify Errors carry no UID, but no use case arms `NfcIntent.Verify`,
+  so they are unreachable from these flows.
+- **`runNfcFlowSafely` rethrows `CancellationException`**: yes. No bare
+  `withTimeout(` in `app/src/main`, so no `TimeoutCancellationException` can slip
+  past the guard.
+- **No Layer 3**: no `TagIoWatchdog`, no dispatch re-registration in either PR.
+- **No Gradle files** changed in either PR.
+- Regression test `NfcRepositoryErrorUidPairingTest` uses the real
+  `NfcRepository` and the techList `NfcA`, `MifareUltralight`, `Ndef`, as asked.
+
+**Merge #21 then #22** (trial in a scratch worktree): 4 textual conflicts, all in
+`MainViewModel` (Read, CreateAndPair, RawWrite, TwoTag launches). Each is #21's
+`runNfcFlowSafely { … }` wrapper against #22's `withTimeoutOrNull(SAFETY_TIMEOUT_MS)`.
+Correct resolution: **keep the wrapper and use `SAFETY_TIMEOUT_MS` inside it.**
+#22's PR body says "the intended resolutions are exactly this PR's hunks on top
+of #21". Taken literally, that **drops the Layer 1 guard from those 4 flows**. Save
+and both vendor UID-only paths keep `writeTimeoutMs` (HTTP-only), as intended.
+
+**Notes (not blockers)**
+- **N1**: after a successful write, #21 disarms right away, so the repository
+  state goes Success → Idle at once. `VendorTagHint.showChip` keys on
+  `state.nfc is Success`, and `observedTagKind` is set from a `nfc.state` Success
+  collector (a StateFlow, so a quick Success → Idle may be conflated). With
+  Spoolman the chip stays on because a spool is selected. In no-Spoolman Raw
+  write it may hide sooner. Check on device (S5).
+- **N2**: the Write toggle now cancels `PairingVendorUidOnly` mid-HTTP. A PATCH
+  that already reached Spoolman stays applied, and the app shows no message.
+  Same class as the existing timeout case.
+- **N3, copy**: the new timeout snackbars read "No tag tapped. Try again. Lift
+  the tag off the phone first, then tap it again." That is long, and "No tag
+  tapped" next to "lift the tag" reads as a contradiction. Maintainer's call.
+- **N4**: on Read, the vendor decode still counts against the 10 s tap wait
+  (known, §2).
+
 ## §3 Decisions
 
 - **D1 — fallback if there's no reply.** Recommended: wait **3 weeks** after
@@ -66,28 +107,63 @@ prefer."*
 
 ## §4 Steps
 
-- [ ] **S0** — Prerequisite: Android SDK on this Mac (see U28 S0).
+- [x] **S0** — Prerequisite: Android SDK on this Mac (see U28 S0). Installed
+  2026-11-22.
 - [x] **S1** — Posted 2026-11-22 at the maintainer's instruction ("tell em about the issues now"):
   https://github.com/ni4223/SpoolPainter/pull/15#issuecomment-7085706466. Every claim
   re-verified against the code before posting. D1's 3-week fallback starts now
   (until about 2026-12-13).
-- [ ] **S2** — Wait for the split PRs, both targeting `v2`:
+- [x] **S2** — Arrived 2026-11-24: **PR #21** (Layer 1, head `a8a0446`) and
+  **PR #22** (Layer 2, head `61381a0`), both based on the `v2` tip `c4f9097`. PR #15
+  closed. The request was:
   - **PR-A, Layer 1**, with the UID fix (carry the UID in `NfcResult.Error`) and
     a regression test against the real `NfcRepository` with a realistic NTAG
     techList (`NfcA`, `MifareUltralight`, `Ndef`), not the `[Ndef,
     NdefFormatable]` fixtures that [[UI-64]] flags;
   - **PR-B, Layer 2**, as-is.
-- [ ] **S3** — Review each against `v2` (static first): UID survives a failed
+- [x] **S3** — Review each against `v2` (static first): UID survives a failed
   write; `runNfcFlowSafely` rethrows `CancellationException`; no Layer 3 code
-  slipped in; no Gradle build files changed.
-- [ ] **S4** — On each PR branch: `testDebugUnitTest`, `lintDebug`,
-  `assembleDebug`.
-- [ ] **S5** — On-device checks:
-  - [ ] a failed write on a vendor tag still pairs the UID;
-  - [ ] a slow or marginal write ends with Spoolman patched, not "No tag tapped";
-  - [ ] a Read right after a Write is not reported as blank ([[UI-56]]);
-  - [ ] normal read, write, pair, and second-tag pair are unchanged.
-- [ ] **S6** — GitHub (approval needed): merge PR-A and PR-B into `v2`.
+  slipped in; no Gradle build files changed. **Done 2026-11-29: all four pass.**
+  Details, merge resolution and notes in §2b.
+- [x] **S4** — On each PR branch: `testDebugUnitTest`, `lintDebug`,
+  `assembleDebug`. **Done 2026-11-29, all green:** #21 706 tests, #22 702, the
+  resolved merge (#21 then #22, §2b) **714** (694 + 12 + 8), 0 failures. Lint 0
+  errors, 331 warnings on all three. Debug APKs built.
+- [x] **S5** — On-device checks. **Done 2026-11-29** on the moto g stylus 2025 /
+  Android 16, debug build of the resolved merge (scratch `83be39c` = #21 + #22 +
+  §2b resolution). Not done on device, by the maintainer's choice: the slow-write
+  case (can't be made on purpose; covered by `NfcRepositoryAwaitTerminalTest`),
+  second-tag pair with a second NTAG (no second sticker), and N1 (cosmetic).
+  Found on the way, not from these PRs: [[UI-76]].
+  - [x] *(first-tag half passed 2026-11-29: MIFARE Classic `CDAEC035` linked to
+    #137, `card_uids` = `0447B693DA2A81,CDAEC035`, prompt shown; no other spool
+    had the UID. Second-tag half passed 2026-11-29: Pair another, then
+    Snapmaker tag `BDAEC035` (owned by real spool #44) brought up the "Move it"
+    sheet, seen by the maintainer, who pressed Cancel. The sheet needs the
+    non-empty UID to find #44, so the UID reached the vendor re-route. #44 and
+    #137 `card_uids` unchanged afterwards.)*
+    Write with a spool selected, tap a **vendor** tag: nothing is written to
+    it (blocked by design, FR-4.7), but its UID is still linked to the spool and
+    the "Pair another" prompt appears. Same for a vendor tag as the second tag.
+    (#21 clears the last-seen buffer at this moment, so the UID must now come
+    from the Error. Reworded 2026-11-29: "failed write on a vendor tag" was
+    wrong, vendor tags are never written.)
+  - [x] an **NTAG** write that really fails (lifted mid-write) still links the
+    UID. *Passed 2026-11-29 13:25: `0447B693DA2A81` (NfcA, MifareUltralight,
+    Ndef) on #137, `Ndef.writeNdefMessage IOException` as the tag was pulled,
+    then PATCH #137; `card_uids` = `CDAEC035,0447B693DA2A81`. (The NTAG had been
+    removed from #137 beforehand, with the maintainer's OK, so the re-link is
+    the app's.)*
+  - [~] a slow or marginal write ends with Spoolman patched, not "No tag tapped" *(skipped on device, unit-tested)*;
+  - [x] a Read right after a Write is not reported as blank ([[UI-56]]).
+    *Passed 2026-11-29: write on #137 at 13:28:44, then Read showed "Tap a tag to
+    read" and waited (maintainer); the next tap at 13:29:20 was taken in
+    `ReadingForPair`.*
+  - [x] normal read, write, pair unchanged (seen during checks 1-3); second-tag pair seen with a vendor tag only.
+- [x] **S6** — GitHub (approval needed): merge PR-A and PR-B into `v2`.
+  **Approved 2026-11-29** ("I merge both"). Merged locally: `7f942e3` (#21),
+  `8529d05` (#22, §2b resolution). `app/` is identical to the device-tested
+  tree `83be39c`. Push pending at the time of writing.
 - [ ] **S7** — Docs: UI-73 and UI-56 state, release notes, `aidlc-state.md`.
   Reply on #18: Layers 1-2 are fixed; the "dead until restart" symptom is
   [[UI-53]], still open with its own plan

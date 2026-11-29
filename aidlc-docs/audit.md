@@ -3065,3 +3065,45 @@ Resume artefact lists: copy/paste-ready build commands, milestone-by-milestone t
 **Context**: Operations — 2.4.2 (118) ready to upload.
 
 ---
+## Construction — U31 resume (split PRs #21, #22)
+**Timestamp**: 2026-11-29T00:00:00Z
+**User Input**: "AIDLC continue on Android app spoolp[ainter"
+**AI Response**: Resumed from aidlc-state.md. Tree clean, in sync with origin/v2 at c4f9097. New on GitHub since 2026-11-24: PR #21 (Layer 1) and PR #22 (Layer 2) from printing-enthusiast, the split of PR #15 that U31 S2 waited for; PR #15 closed. Did U31 S3 (static review): all four criteria pass. Trial merge #21 then #22 in a scratch worktree: 4 conflicts in MainViewModel, resolved as wrapper + SAFETY_TIMEOUT_MS (the PR body's "take this PR's hunks" would drop the Layer 1 guard from 4 flows). Notes N1-N4 in the U31 plan §2b. Started S4 (test, lint, assembleDebug) on #21, #22 and the merge. Nothing posted, merged, committed or pushed.
+**Context**: Construction — U31 S2-S3 done, S4 running.
+
+---
+## Construction — U31 S4 result
+**Timestamp**: 2026-11-29T00:30:00Z
+**User Input**: (none; background build finished)
+**AI Response**: S4 green on all three trees: PR #21 706 tests, PR #22 702, resolved merge 714, 0 failures; lint 0 errors / 331 warnings each; assembleDebug OK. S5 (on-device) needs the phone; no device on adb.
+**Context**: Construction — U31 S4 done, S5 next.
+
+---
+## Construction — U31 S5 check wording
+**Timestamp**: 2026-11-29T00:40:00Z
+**User Input**: "A failed write on a vendor tag still links the tag's ID to the spool. vendor tag  ant have write!! what are you testing"
+**AI Response**: Agreed, the wording was wrong: vendor tags are never written (pre-block, FR-4.7). The real check: Write with a spool selected, tap a vendor tag, the app refuses the NDEF write and still PATCHes the tag UID onto the spool (CreateAndPairUseCase treats it as WrittenAndPaired, isVendorPair). #21 clears the last-seen buffer at that moment, so the UID now has to come from NfcResult.Error. Plan S5 reworded; a separate NTAG lifted-mid-write check added.
+**Context**: Construction — U31 S5 checklist corrected.
+
+---
+## Construction — U31 S5 device checks (in progress)
+**Timestamp**: 2026-11-29T13:10:00Z
+**User Input**: "connected" / "done" / "what do you even mean not a real spool" / "nt getting" / "i am not getting the ask" / "it was there but i canceled it before" / "ok" / "go check it" / "i did that cancel, you can check the tag status in spoolman using curl" / "idk if hwew 044 one als its test spool so who cares"
+**AI Response**: Installed the resolved merge (#21 + #22) as the debug app on the moto g stylus 2025 / Android 16 (Play app untouched). Check 1 passed: Write on #137 + vendor tag CDAEC035 linked it to #137 and showed Pair another. Check 1b passed: Pair another + Snapmaker tag BDAEC035 (real spool #44) showed the "Move it" sheet (maintainer saw it, pressed Cancel); #44 unchanged. For check 2, with the maintainer's OK, PATCHed test spool #137 extra.card_uids from "0447B693DA2A81,CDAEC035" to "CDAEC035" (to be restored).
+**Context**: Construction — U31 S5.
+
+---
+## Construction — U31 S5: UI-76 found and logged
+**Timestamp**: 2026-11-29T13:25:00Z
+**User Input**: "there is the bug, i cleared the filters, then slected the spool again, clicked map, its still remembering old tah and askimg me to mov eit" / "ok" (to: log UI-76 and continue with check 2)
+**AI Response**: Verified by log (no new tap after 12:55) and code read: the declined second-tag vendor re-route leaves observedTagKind=Vendor + UID BDAEC035; the Spool ✕ keeps it; Map tag reuses it. Same code on v2, so not from #21/#22. #44 unchanged. Logged as UI-76 in ui-followups.md; no unit yet. Continuing U31 check 2.
+**Context**: Construction — U31 S5, new backlog item.
+
+---
+## Construction — U31 S5 complete
+**Timestamp**: 2026-11-29T13:40:00Z
+**User Input**: "ok" / "check" / "what is the test?" / "check now" / "ok" / "it did show" / "tap to read" / "done"
+**AI Response**: Check 2 passed (NTAG 0447B693DA2A81 write failed on lift at 13:25:15, app still PATCHed #137). Check 3 passed (Read after Write showed "Tap a tag to read" and waited). Took "done" as: no second NTAG, close S5 (Spoolman shows no new tag on #137 since check 2). S5 marked done; slow-write and N1 skipped on device; second-tag NTAG pair not done. #137 card_uids = CDAEC035,0447B693DA2A81 (same set as before check 2). S6 (merge) needs approval.
+**Context**: Construction — U31 S5 done, S6 awaiting approval.
+
+---

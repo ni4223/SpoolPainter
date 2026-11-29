@@ -851,3 +851,33 @@ maintainer: both optional, plus a clear no-NFC message on Read/Write. 694 tests;
 the 3 new ones fail when the fix is reverted. versionCode **118** (117 consumed).
 Signed AAB/APK rebuilt with `c7b4dbce…`. Committed and pushed. Not uploaded yet.
 Open: `android.hardware.camera` is still implied-required (see `v2.4.2-release-notes.md`).
+
+## Session 2026-11-29 — U31 (PRs #21 + #22) reviewed, device-checked, merged
+
+**Trigger**: printing-enthusiast split PR #15 as asked (2026-11-24): **#21** Layer 1
+(flow guard + UID in `NfcResult.Error`), **#22** Layer 2 (tap wait / I/O grace),
+both on `v2` `c4f9097`. PR #15 closed. U31's 3-week fallback (D1) not needed.
+
+| Step | Result |
+|---|---|
+| S3 static review | all four criteria pass; notes N1-N4 in the U31 plan §2b |
+| Merge #21 → #22 | 4 conflicts in `MainViewModel`; kept the wrapper + `SAFETY_TIMEOUT_MS` (#22's "take this PR's hunks" would drop the guard from 4 flows) |
+| S4 | #21 706, #22 702, merged **714** tests, 0 failures; lint 0 errors |
+| S5 on device | vendor tag first + second ✅, failed NTAG write still links ✅, Read after Write waits ✅; slow write, N1, second-NTAG pair not done on device |
+| S6 merge | approved; `7f942e3` (#21), `8529d05` (#22); `app/` = tested tree |
+
+**New backlog item**: [[UI-76]], a declined vendor tag stays "to map", and Map tag
+reuses it with no tap (on `v2` before these PRs, so 2.4.2 has it). No unit yet.
+
+**Test data**: spool #137 `card_uids` = `CDAEC035,0447B693DA2A81` (vendor tag
+`CDAEC035` added in check 1; NTAG removed and re-linked by the app in check 2,
+with the maintainer's OK). #44 untouched (`BDAEC035`).
+
+**Release**: U31 is **not** in the signed 2.4.2 / 118 build, which is still not
+uploaded. Open: rebuild 118 with U31, or ship it next.
+
+**Open after this session**
+- Reply on #18, and a merge note on #22 (drafted, need approval).
+- UI-76 unit; then the earlier queue: UI-64, U30 (PR #14), UI-53, U29 (PR #20).
+  PR #17 and #20 were stacked on #15 and need rebasing onto `v2`.
+- Owed replies: #11, #19, PR #20.

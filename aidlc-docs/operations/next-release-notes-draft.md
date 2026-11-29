@@ -38,3 +38,15 @@ counts and track split are written at upload time, following
   removed from the README.
 - **Manifest**: NFC and portrait are optional (Play availability check). On a
   device with no NFC, Read and Write say so; Spoolman editing still works.
+
+## Merged after the 118 build (not in the signed 2.4.2 AAB)
+
+Release not decided: either rebuild 118 with these (118 is not uploaded yet) or
+ship them in the next version.
+
+- **U31 / UI-73 + UI-56 — NFC no longer gets stuck (#18; PRs #21 and #22 by
+  printing-enthusiast).** If a read or write goes wrong, Read and Write work
+  again straight away instead of needing an app restart. A slow write is no
+  longer cut off halfway, which left the tag written but Spoolman not updated.
+  A Read right after a Write waits for a tap instead of calling the tag blank.
+  The "Linking tag to spool" step can be cancelled with the Write button.

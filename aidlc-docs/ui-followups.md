@@ -2254,7 +2254,9 @@ hex work; add a distinct "no color" state alongside multi-hex.
 
 ## UI-56 — A write tap poisons the ambient buffer, so a Read right after a write can report "Blank"
 
-**State**: open (found 2026-08-15 by code trace, not a field report)
+**State**: **fixed 2026-11-29 by PR #21** (U31 / [[UI-73]]): the write path clears
+the buffer on its terminal transitions. Device check passed (Read after a Write
+waits for a tap). Not in the 2.4.2 (118) build. Found 2026-08-15 by code trace.
 **Severity**: low-to-medium — usually masked by the Spoolman UID lookup; visible
 when Spoolman can't answer.
 
@@ -3583,8 +3585,10 @@ unticked. Decisions in the plan: scope beyond Anycubic (D1), minor review items
 
 ## UI-73 — NFC flows strand on a throw, and the timeout cuts off the write (BUG, external PR)
 
-**State**: **planned 2026-11-22 as U31**, not started (planning only, no code
-yet). Plan: `construction/plans/u31-nfc-flow-hardening-pr15-code-generation-plan.md`.
+**State**: **fixed 2026-11-29 in U31**: PR #21 (Layer 1) and PR #22 (Layer 2)
+merged into `v2` (`7f942e3`, `8529d05`), device-checked. Not in the 2.4.2 (118)
+build. Layer 3 left out; the restart-only symptom stays with [[UI-53]].
+Plan: `construction/plans/u31-nfc-flow-hardening-pr15-code-generation-plan.md`.
 **Found in**: GitHub #18 (printing-enthusiast), with external **PR #15** (same
 author). Maintainer decision 2026-11-22: ask the contributor to fix it.
 
@@ -3657,3 +3661,34 @@ actually alpha-first. Related: [[UI-55]] (colorless / transparent), U32 D1b
 
 Workaround until it ships: set transparency back to 100% in Spoolman, and don't
 save that spool in SpoolPainter.
+
+## UI-76 — A declined vendor tag stays "to map" and Map tag reuses it without a tap (BUG)
+
+**State**: open, no unit yet. Found 2026-11-29 during the U31 device checks (not
+caused by PR #21 or #22; the same code is on `v2` `c4f9097`, so 2.4.2 has it).
+**Severity**: medium. Nothing is changed without the user confirming the "Move it"
+sheet, but the app links a tag the user never tapped this time, and from the
+user's side it looks like it "remembers the old tag".
+
+Steps seen on the moto g stylus 2025: Write on test spool #137 → Pair another →
+tap the Snapmaker tag of real spool #44 (`BDAEC035`) → "Move it" sheet → Cancel.
+Then ✕ on the Spool field, pick #137 again, press **Map tag**: the "Move it"
+sheet for `BDAEC035` comes back with no new tap (log: no `handleTag` after the
+first tap).
+
+Cause (verified by code read on `v2`):
+- the second-tag vendor re-route in `applyTwoTagResult` sets
+  `observedTagKind = Vendor` and `observedTagUid` to the tapped UID;
+- `VendorUidOnlyPairResult.Cancelled` (repair declined) only returns to Idle and
+  keeps both;
+- `onSpoolSelected(null)` (the ✕) clears spool fields but keeps both. Only
+  **Clear** (`MainUiState.cleared()`) resets them;
+- `onWriteTapped` with `observedTagKind == Vendor` in Spoolman mode goes straight
+  to `launchVendorUidOnlyPair` with the remembered UID (the button reads "Map
+  tag").
+
+Fix direction, not decided: forget the observed vendor tag when the user
+declines the move, and probably on the ✕ too. Check the U13 "tap a vendor tag,
+then pick the spool, then Save" flow still works (that flow needs the tag to be
+remembered across the spool pick). Workaround: press **Clear** after declining a
+move.
