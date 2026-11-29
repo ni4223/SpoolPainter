@@ -4,7 +4,9 @@
 version"): **2.4.2 / versionCode 118** (117 was uploaded, then blocked at review), set in `app/build.gradle.kts`. 116 /
 2.4.1 is on Open testing; Production is on 2.3.1. Final Play text, character
 counts and track split are written at upload time, following
-`v2.4.1-release-notes.md`. Not built for release or uploaded.
+`v2.4.1-release-notes.md`.
+**Update 2026-11-29**: 118 is uploaded and on Open testing (maintainer). The
+2.4.2 sections below are shipped; only the last section is still to come.
 
 ## Fixes
 
@@ -39,10 +41,10 @@ counts and track split are written at upload time, following
 - **Manifest**: NFC and portrait are optional (Play availability check). On a
   device with no NFC, Read and Write say so; Spoolman editing still works.
 
-## Merged after the 118 build (not in the signed 2.4.2 AAB)
+## Next version (after 2.4.2): merged, not released
 
-Release not decided: either rebuild 118 with these (118 is not uploaded yet) or
-ship them in the next version.
+118 is already on Open testing, so these go in the next version (119+;
+version name not decided).
 
 - **U31 / UI-73 + UI-56 — NFC no longer gets stuck (#18; PRs #21 and #22 by
   printing-enthusiast).** If a read or write goes wrong, Read and Write work

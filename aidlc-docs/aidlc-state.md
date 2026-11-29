@@ -873,8 +873,9 @@ reuses it with no tap (on `v2` before these PRs, so 2.4.2 has it). No unit yet.
 `CDAEC035` added in check 1; NTAG removed and re-linked by the app in check 2,
 with the maintainer's OK). #44 untouched (`BDAEC035`).
 
-**Release**: U31 is **not** in the signed 2.4.2 / 118 build, which is still not
-uploaded. Open: rebuild 118 with U31, or ship it next.
+**Release**: U31 is **not** in 2.4.2 / 118. 118 is uploaded and on **Open
+testing** (maintainer, 2026-11-29), so U31 ships in the next version (119+).
+Production is still 2.3.1 as far as these docs know.
 
 **Open after this session**
 - Posted 2026-11-29: #18 (thanks, merged, next release; nothing on the open trigger) and the #22 merge note. #18 stays open.

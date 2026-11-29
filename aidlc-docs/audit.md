@@ -3121,3 +3121,10 @@ Resume artefact lists: copy/paste-ready build commands, milestone-by-milestone t
 **Context**: Construction — U31 S7 done.
 
 ---
+## Operations — 2.4.2 (118) status
+**Timestamp**: 2026-11-29T22:00:00Z
+**User Input**: "it is uploaded and in open test fror 1"
+**AI Response**: Recorded: 118 is uploaded and on Open testing (taken from the maintainer; not checked in Play Console). U31 moves to the next version (119+). Release-notes draft and aidlc-state updated.
+**Context**: Operations — release baseline.
+
+---
