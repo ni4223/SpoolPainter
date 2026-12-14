@@ -13,7 +13,6 @@ import com.spoolpainter.app.domain.models.SpoolmanFilament
 import com.spoolpainter.app.domain.models.SpoolmanSpool
 import com.spoolpainter.app.domain.models.TempRanges
 import com.spoolpainter.app.domain.models.OpenSpoolPayload
-import com.spoolpainter.app.domain.primitives.ExtraCardUidsCodec
 import com.spoolpainter.app.domain.primitives.SpoolMatchScorer
 import com.spoolpainter.app.domain.primitives.TagClassification
 import com.spoolpainter.app.domain.usecases.CreateAndPairInput
@@ -55,6 +54,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.Clock
 import javax.inject.Inject
+import com.spoolpainter.app.domain.primitives.SpoolTagUids
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
@@ -857,7 +857,8 @@ class MainViewModel @Inject constructor(
             spool = spool,
             currentUid = currentState.form.cardUid,
             rawWriteMode = currentState.form.rawWriteMode,
-            uidSource = FormMapping.SpoolmanUidSource.FromCardUidsOrClear,
+            uidSource = FormMapping.SpoolmanUidSource.FromSpoolTagsOrClear,
+            tagStore = spoolman.tagStoreInUse(),
         )
         selectionFormSnapshot = derived
         _state.update { current ->
@@ -915,7 +916,7 @@ class MainViewModel @Inject constructor(
             spool = fresh,
             currentUid = current.form.cardUid,
             rawWriteMode = current.form.rawWriteMode,
-            // PreserveCurrent, not FromCardUidsOrClear: a background refresh
+            // PreserveCurrent, not FromSpoolTagsOrClear: a background refresh
             // must not disturb the UID the user has in hand from a tap.
             uidSource = FormMapping.SpoolmanUidSource.PreserveCurrent,
         ).copy(
@@ -1920,15 +1921,15 @@ class MainViewModel @Inject constructor(
     }
 
     /**
-     * UI-44 — how many tags are paired with [spoolId], read from Spoolman's
-     * `extra.card_uids`. Sourced from the repo StateFlow (`spoolman.spools`),
-     * which [SpoolmanRepository.appendCardUidToSpool] updates synchronously via
+     * UI-44 — how many tags are paired with [spoolId], in the tag list in use
+     * (U29 S12e: Card UIDs or Spoolman native tags). Sourced from the repo StateFlow (`spoolman.spools`),
+     * which [SpoolmanRepository.linkTagToSpool] updates synchronously via
      * `replaceSpoolInCache` right after the PATCH — so it reflects the UID we
      * just appended, unlike the async VM state mirror. Returns 0 if unknown.
      */
     private fun pairedTagCount(spoolId: Int): Int {
         val spool = spoolman.spools.value.firstOrNull { it.id == spoolId } ?: return 0
-        return ExtraCardUidsCodec.decode(spool.extra?.get("card_uids") ?: "").size
+        return SpoolTagUids.inStore(spoolman.tagStoreInUse(), spool).size
     }
 
     /** End-of-pairing snackbar: confirmation + the true total tag count for

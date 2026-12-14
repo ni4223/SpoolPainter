@@ -7,18 +7,25 @@ import com.spoolpainter.app.data.local.FilamentSortKey
 import com.spoolpainter.app.data.local.SettingsRepository
 import com.spoolpainter.app.data.local.SortDirection
 import com.spoolpainter.app.data.local.SpoolSortKey
+import com.spoolpainter.app.data.local.TagStore
 import com.spoolpainter.app.data.local.ThemeOverride
 import com.spoolpainter.app.data.remote.spoolman.SpoolmanOutcome
 import com.spoolpainter.app.data.remote.spoolman.SpoolmanRepository
 import com.spoolpainter.app.data.remote.spoolman.UrlNotConfiguredException
+import com.spoolpainter.app.domain.usecases.SwitchTagStoreUseCase
 import com.spoolpainter.app.hardware.nfc.NfcReadLog
 import com.spoolpainter.app.ui.common.UiEffect
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -29,27 +36,106 @@ class SettingsViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val spoolman: SpoolmanRepository,
     private val nfcReadLog: NfcReadLog,
+    private val switchTagStore: SwitchTagStoreUseCase,
 ) : ViewModel() {
 
-    val state: StateFlow<SettingsUiState> = settings.settings
-        .map {
-            SettingsUiState(
-                url = it.url,
-                spoolSortKey = it.spoolSortKey,
-                spoolSortDirection = it.spoolSortDirection,
-                filamentSortKey = it.filamentSortKey,
-                filamentSortDirection = it.filamentSortDirection,
-                currency = it.currency,
-                bambuSalt = it.bambuSalt,
-                crealitySalt = it.crealitySalt,
-                crealityEncKey = it.crealityEncKey,
-            )
-        }
+    private val tagStoreSwitch = MutableStateFlow<TagStoreSwitchState>(TagStoreSwitchState.Idle)
+
+    /** U29 S10: see [SettingsUiState.versionAnswered]. */
+    private val versionAnswered = MutableStateFlow(false)
+
+    val state: StateFlow<SettingsUiState> = combine(
+        settings.settings,
+        spoolman.nativeTagSupport,
+        tagStoreSwitch,
+        versionAnswered,
+    ) { s, support, switch, answered ->
+        SettingsUiState(
+            url = s.url,
+            spoolSortKey = s.spoolSortKey,
+            spoolSortDirection = s.spoolSortDirection,
+            filamentSortKey = s.filamentSortKey,
+            filamentSortDirection = s.filamentSortDirection,
+            currency = s.currency,
+            bambuSalt = s.bambuSalt,
+            crealitySalt = s.crealitySalt,
+            crealityEncKey = s.crealityEncKey,
+            trustedTagStore = s.trustedTagStore,
+            nativeTagSupport = support,
+            versionAnswered = answered,
+            tagStoreSwitch = switch,
+        )
+    }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = SettingsUiState(),
         )
+
+    init {
+        // U29: Settings is the only place that checks the Spoolman version:
+        // each time it opens ([onShown]) and after each URL save (each new
+        // bound URL). Native tags can only be picked once the server is known
+        // to be 0.27+.
+        spoolman.boundUrl
+            .drop(1)
+            .onEach {
+                versionAnswered.value = false
+                runCatching { spoolman.checkServerVersion() }
+                versionAnswered.value = true
+            }
+            .launchIn(viewModelScope)
+    }
+
+    /** The screen opened. This view model lives as long as the activity, so
+     *  [init] runs on the first open only. */
+    fun onShown() {
+        viewModelScope.launch {
+            runCatching { spoolman.checkServerVersion() }
+            versionAnswered.value = true
+        }
+    }
+
+    /** U29 D7: the user picked the other tag store. Work out the line-up
+     *  and ask; nothing changes until they confirm. */
+    fun onTagStoreSelected(store: TagStore) {
+        if (store == settings.settings.value.trustedTagStore) return
+        if (tagStoreSwitch.value != TagStoreSwitchState.Idle) return
+        tagStoreSwitch.value = TagStoreSwitchState.Working("Checking tags…")
+        viewModelScope.launch {
+            when (val plan = switchTagStore.plan(store)) {
+                is SpoolmanOutcome.Success -> tagStoreSwitch.value = TagStoreSwitchState.Confirm(plan.data)
+                else -> {
+                    tagStoreSwitch.value = TagStoreSwitchState.Idle
+                    _effects.trySend(UiEffect.ShowSnackbar(describe(plan)))
+                }
+            }
+        }
+    }
+
+    fun onTagStoreSwitchConfirmed() {
+        val confirm = tagStoreSwitch.value as? TagStoreSwitchState.Confirm ?: return
+        tagStoreSwitch.value = TagStoreSwitchState.Working("Lining up tags…")
+        viewModelScope.launch {
+            tagStoreSwitch.value = TagStoreSwitchState.Done(switchTagStore.apply(confirm.plan))
+        }
+    }
+
+    fun onTagStoreSwitchDismissed() {
+        if (tagStoreSwitch.value is TagStoreSwitchState.Working) return
+        tagStoreSwitch.value = TagStoreSwitchState.Idle
+    }
+
+    private fun describe(outcome: SpoolmanOutcome<*>): String = when (outcome) {
+        is SpoolmanOutcome.Success<*> -> "Done"
+        is SpoolmanOutcome.HttpError -> "HTTP ${outcome.code}: ${outcome.message}"
+        is SpoolmanOutcome.NetworkError -> if (outcome.cause is UrlNotConfiguredException) {
+            "Save a URL first"
+        } else {
+            "Network error: ${outcome.cause.message ?: outcome.cause::class.simpleName}"
+        }
+        is SpoolmanOutcome.ParseError -> outcome.cause.message ?: "Could not parse Spoolman response"
+    }
 
     fun onSpoolSortKeyChanged(key: SpoolSortKey) {
         viewModelScope.launch { settings.setSpoolSortKey(key) }

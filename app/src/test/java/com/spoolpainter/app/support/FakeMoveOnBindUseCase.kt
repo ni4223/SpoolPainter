@@ -6,6 +6,9 @@ import com.spoolpainter.app.domain.usecases.MoveOnBindUseCase
 class FakeMoveOnBindUseCase : MoveOnBindUseCase {
     var nextOutcome: MoveOnBindUseCase.Outcome = MoveOnBindUseCase.Outcome.Proceed
 
+    /** When set, invoke waits for it: lets a test look at the UI mid-run. */
+    var gate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
     var invokeCalls: Int = 0
         private set
     var lastUid: CardUid? = null
@@ -17,6 +20,7 @@ class FakeMoveOnBindUseCase : MoveOnBindUseCase {
         invokeCalls++
         lastUid = uid
         lastTargetSpoolId = targetSpoolId
+        gate?.await()
         return nextOutcome
     }
 }

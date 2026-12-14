@@ -92,7 +92,7 @@
 - [x] **U21 (Type-to-search the pickers — UI-48)** — DONE 2026-07-27. Split OUT of U20 per user 2026-07-27; reuses U20's `PickerRanking` + `LazyDropdownMenu`. Per-unit gate: FD / NFR-R / NFR-D / Infra-D **SKIP** (rendering-only feature unit; design folded into Code Gen plan). Sticky search box in the **Spool** (`SpoolmanDropdown`) + **Filament** (`FilamentPicker`) picker popups; **Material/Brand/Color stay scroll-only** (short curated lists). **Locked Q&A (2026-07-27)**: Q-U21-1 = a non-blank query **drops the U20 float + divider** and shows a flat filtered list in normal sort (empty query = today's float path, byte-for-byte); Q-U21-2 = match precomputed `searchText` = `"$primary $secondary"` (folds in vendor/name/material/variant/#id), case-insensitive substring; Q-U21-3 = search field is a header **above** the LazyColumn rows (pinned; the experimental `stickyHeader` API did not resolve in this Compose version, so a `Column` wrapper is used — same visual result), anchor stays `readOnly`; Q-U21-4 = **no autofocus** (keyboard on tap only), Clear (X) provided; Q-U21-5 = **always show** the box (no row-count threshold). New pure `PickerRanking.filter(rows, query, textOf)` (blank query = identity → the §0 invariant); `LazyDropdownMenu` gained opt-in `header` slot + non-clickable "No matches" row when a header is present and the filtered list is empty; new shared `PickerSearchField.kt`; query resets on dismiss/select/clear. **INVARIANT held**: filtering/rendering only — no auto-select, no read/prefill/pair/save/write, no ViewModel flow change. **On-device install gate PASSED** (moto g stylus 2025 / Android 16): search filters both pickers, "No matches" guard, clear + reset-on-close, empty-query U20 float intact. **Mid-gate the U20 scorer gained a variant signal — see the U20 amend note above.** **Tests 555 → 565 ✅** (Δ +10: PickerRanking.filter 6, SpoolMatchScorer variant 4). `compileDebugKotlin` ✅ / `testDebugUnitTest` ✅ 565/565. **Version BUMPED 111 → 112 / 2.2.1 → 2.3.0** — the debug device still held 112 from the U20 session so 111 read as a downgrade; per user direction bumped rather than uninstalled (this is the same 112/2.3.0 U20 had staged before its revert, now carried by U21). Plan + summary: `aidlc-docs/construction/plans/u21-type-to-search-code-generation-plan.md` + `aidlc-docs/construction/u21-type-to-search/code/u21-summary.md`. Memories: [[reference_adb_path]], [[feedback_no_em_dash]]. **U20 amended + U21 close-out commit local on `v2`; full assemble/bundle + push/tag/release deferred to the batched release (with user).**
 - [x] **U22 (Multi-color hex + selected-spool refresh + variant `.`)** — **F1 ON HOLD; F2 + F3 DONE 2026-08-15; install gate PASSED both directions; ships as **v2.3.2 (versionCode 114)**.** Tests **579/579 ✅** (Δ +14 vs 565), `assembleDebug` ✅ 68.66 MB; `assembleRelease` ✅ **7.66 MB** R8 / `bundleRelease` ✅ **8.45 MB AAB** (114 / 2.3.2 verified via aapt2 badging). **Version history for this unit, and the lesson**: first attempt rode 113 / 2.3.1 on the reasoning that 2.3.1 was committed but never released (no git tag, no GitHub Release). **Play Console rejected it — "Version code 113 has already been used."** 113 had been uploaded to Play at some point without ever being tagged or GitHub-released, so the absence of a tag proved nothing. Bumped to **114 / 2.3.2** and rebuilt. **Rule going forward: check Play Console for the highest used versionCode before picking one; git tags are not a record of Play uploads.** U22's fixes still ship together with the CameraX 16 KB page-size work that 2.3.1 carried. Scope set by user 2026-08-15 ("multi color hex, that one bug where we were not refreshinhg when selected, add . on subtype"), then F1 pulled back the same session ("i dont think U1 can support it, lets put this on hold for now"). **F1 = multi-color hex (UI-50 Ask 1) — ON HOLD, not implemented; scoping below retained for whenever it resumes, but resolve the U1-support contradiction flagged in `ui-followups.md` UI-50 first**: Spoolman's native `multi_color_hexes` column (`String(128)`, comma-separated, includes the primary; NOT an extra field so no `ensureExtraFieldsRegistered` work); model as primary `colorHex` + new `FormState.extraColorHexes` capped at 5 total (U1 firmware pads to 5 `RGB_` slots); `ColorHexCodec` grows join/split (and must gain a **comma guard** — `canonicalise("C49449,786BB0")` today returns `"786BB0"`, silently dropping the primary); `sparseDiff` + `PatchFilamentBody.isEmpty()` + `resolveOrCreateFilament`'s (vendor, material, color, variant) identity tuple all need the new field or edits silently no-op / filaments collide; `ColorPicker` needs multi-slot entry + a split swatch at both swatch sites. **F2 = UI-54**: `onPullToRefresh` (`MainViewModel.kt:412-422`) refreshes the cache but never re-projects onto the selected form (a one-time `FormMapping.fromSpoolman` snapshot), compounded by the same-id early return at `MainViewModel.kt:690`; fix must respect the stale-prefill guard. **F3 = UI-50 Ask 2 extension**: one-line allowlist at `FilamentForm.kt:194`. Per-unit gate FD / NFR-R / NFR-D / Infra-D **SKIP**. Baseline **565 / 565 ✅**; test target ~590-600. 7 open questions Q-U22-1..7 (multi-color entry UX; tag `additional_color_hexes`; `multi_color_direction`; whether to fold in UI-55; F2 re-derive trigger; variant allowlist breadth; version). **No device connected — install gate S10 blocked on the phone.** Plan: `aidlc-docs/construction/plans/u22-multicolor-refresh-variant-code-generation-plan.md`.
 - [ ] **U28 (Snapmaker unknown type codes — UI-70)** — PLANNED 2026-11-22, Code Gen Part 1 plan written, awaiting decisions D1-D3 + approval. Per-unit gate FD / NFR-R / NFR-D / Infra-D **SKIP**. Plan: `aidlc-docs/construction/plans/u28-snapmaker-type-codes-code-generation-plan.md`.
-- [ ] **U29 (Spoolman 0.27 native tags + user-chosen migration — UI-71)** — PLANNED 2026-11-22, Code Gen Part 1 plan written, awaiting decisions D1-D4 + approval. Per-unit gate FD / NFR-R / NFR-D / Infra-D **SKIP** (design decided in UI-71). Plan: `aidlc-docs/construction/plans/u29-spoolman-native-tags-code-generation-plan.md`.
+- [ ] **U29 (Spoolman 0.27 native tags + user-chosen migration — UI-71)** — PLANNED 2026-11-22; **revised 2026-12-12, all decisions answered, ready for Part 2** (see the 2026-12-12 session at the end). Per-unit gate FD / NFR-R / NFR-D / Infra-D **SKIP** (design decided in UI-71). Plan: `aidlc-docs/construction/plans/u29-spoolman-native-tags-code-generation-plan.md`.
 - [ ] **U30 (Vendor tag product codes → Spoolman `article_number` — UI-72, external PR #14)** — PLANNED 2026-11-22, plan written, awaiting decisions D1-D3 + approval. Per-unit gate FD / NFR-R / NFR-D / Infra-D **SKIP** (verify + merge an external PR). Plan: `aidlc-docs/construction/plans/u30-vendor-article-number-code-generation-plan.md`.
 - [ ] **U31 (NFC flow hardening — UI-73, external PR #15 split + fixed)** — PLANNED 2026-11-22, plan written; first step is asking the contributor to split per layer, rebase onto `v2`, fix the UID loss, and drop Layer 3 (request POSTED 2026-11-22, comment 7085706466). Per-unit gate FD / NFR-R / NFR-D / Infra-D **SKIP**. Plan: `aidlc-docs/construction/plans/u31-nfc-flow-hardening-pr15-code-generation-plan.md`.
 - [ ] **U32 (Weight save — UI-74, GitHub #12 + maintainer report)** — PLANNED 2026-11-22, plan written; B3 decided (raise the spool's `initial_weight`), D1 decided (fill preset temps when the filament has none), D2 decided (vendor empty-spool fallback + prompt, no false "Updated"), awaiting D1b (colour) + approval. Per-unit gate FD / NFR-R / NFR-D / Infra-D **SKIP**. Plan: `aidlc-docs/construction/plans/u32-weight-save-code-generation-plan.md`.
@@ -708,7 +708,7 @@ in the unit plans (U28 #13, U29 #20, U30 #14, U31 #15) and, for #17, below.
 | Unit | Item | Plan | Waiting on |
 |---|---|---|---|
 | U28 | [[UI-70]] Snapmaker unknown type codes (+ PR #13, + sub types 17/18) | `construction/plans/u28-snapmaker-type-codes-code-generation-plan.md` | D1-D3, approval, SDK |
-| U29 | [[UI-71]] Spoolman 0.27 native tags, user-chosen migration | `construction/plans/u29-spoolman-native-tags-code-generation-plan.md` | D1-D4, approval, SDK |
+| U29 | [[UI-71]] Spoolman 0.27 native tags, user-chosen migration | `construction/plans/u29-spoolman-native-tags-code-generation-plan.md` | Ready (2026-12-12); needs a 0.27 test server |
 | U30 | [[UI-72]] Vendor product codes → `article_number` (external PR #14) | `construction/plans/u30-vendor-article-number-code-generation-plan.md` | D1-D3, approval, SDK, 4 phone checks |
 | U31 | [[UI-73]] NFC flow hardening (external PR #15, split + fixed) | `construction/plans/u31-nfc-flow-hardening-pr15-code-generation-plan.md` | Contributor's split PRs (request posted 2026-11-22; fallback ~2026-12-13), SDK |
 | U32 | [[UI-74]] Weight save: Save gate, false "Updated", over-1 kg cap (#12) | `construction/plans/u32-weight-save-code-generation-plan.md` | D1b, approval, SDK |
@@ -933,3 +933,128 @@ session until told (includes the earlier local docs commit `9db7eb6`).
   and press Read again" with no Bambu key; Read button at the top.
 - GitHub: close #10 (confirmed fixed); #23 (F-Droid) unanswered; owed replies
   #11, #19, PR #20.
+
+### 2026-12-12 — U29 ([[UI-71]]) plan revised (docs only)
+
+Maintainer: "plan for the new tag id change migration". Checked the firmware
+(`spoollink.py`, #867), Spoolman `v0.27.1` source, PR #20 at `434931a` and the
+.188 server (0.22.1). Finding: on `card_uids` the printer moves tags in
+`card_uids` only, so Both + "native wins" can pick the old spool; the printer's
+switch clears `card_uids`; `?tag=` on old Spoolman returns every spool. Plan §0,
+§2b, §3 rewritten. Printer .135 checked: `develop` firmware, `tag_store:
+card_uids`. **D5 answered by the maintainer**: write both, picked store wins,
+warn on mismatch (plan §1). Firmware migration lets an existing native tag win,
+so stale copies matter at the printer's switch (D7). D8 answered: Fix button,
+never automatic. D6 and D7 answered (plan §3). D3: build fresh, close PR #20
+("i wanted to do it my way"); close comment drafted, **not posted**.
+
+**Next session: start here (U29 build)**
+- Open `construction/plans/u29-spoolman-native-tags-code-generation-plan.md`,
+  section "Start here". First: confirm the one open check (D6: the app still
+  shows the spool found only in the other store).
+- Design in one line: on Spoolman 0.27+ write both stores; the user picks which
+  store the app trusts; a mismatch shows a warning with a Fix button; switching
+  the app's store lines every tag up; app first, then printer.
+- Reuse list from PR #20 in plan §4a; UI text drafts §4b; GitHub drafts §6.
+- Needs a Spoolman 0.27 test server (no Docker on this Mac); never test on .188.
+- **No push**, no GitHub posts without the maintainer's OK at that moment.
+- Docs from this session are **uncommitted** (U29 plan, UI-71, state, audit).
+
+## Session 2026-12-12 (night) — U29 ([[UI-71]]) built, S1-S12 done, not committed
+
+Maintainer: "AIDLC continue". D6 check answered: **A** (the spool found only in
+the other store is shown, with the warning). Maintainer doubted the printer
+empties `card_uids`; re-checked the firmware source: it does (plan §2b).
+
+- **S1-S12 done** (plan §4): setting `trustedTagStore`, version check in
+  `refresh()` and on demand, two-store lookup from the one spool-list call
+  (no `?tag=`), two-store writes (trusted first; other failing = saved +
+  snackbar), the 204 fix, move-on-bind across both stores, Read warning card
+  with **Fix**, store switch with line-up (D7), Settings "Tag storage" section
+  (hidden below 0.27, info line instead).
+- **793 tests, 0 failures** (67 new). Non-vacuity: 12 fail with the trusted
+  store flipped. Lint 334 before and after, 0 errors. Debug APK built.
+- Changes from the plan, recorded in it: no `?tag=` lookup (S3); a 409 naming a
+  spool is an error, not a second confirm (S6).
+- **Nothing committed, nothing pushed.** `v2` still 2 ahead of `origin/v2`
+  (`9db7eb6`, `fac54c8`). Commit needs the co-author trailer (plan D3).
+
+**Open**
+- S13 device check: needs a Spoolman **0.27** test server (not .188). Choice
+  of how to run it is the maintainer's.
+- S14 docs, S15 GitHub (approval at the time).
+- Earlier queue unchanged: U35 S5, UI-77, U30, UI-53, PR #17.
+
+## Session 2026-12-13 — U29 review fixes (S12a), not committed
+
+Maintainer asked for an analysis, then a fresh-agent review, then "fix whatever
+required". Fixed 8 findings (plan S12a): Fix reads the result back before
+saying Fixed; Native picked + unknown version stops instead of using card_uids
+only; unknown-version wording; Fix busy state (`ActiveFlow.FixingTagStores`);
+one refresh per write; D6 warning over the picker for several spools; a
+manual-pick test; notice wording. **807 tests, 0 failures** (14 new);
+non-vacuity 4 fail; lint 334, 0 errors; debug APK built. **Nothing committed,
+nothing pushed.**
+
+**Open**: S13 (needs a Spoolman 0.27 test server, maintainer picks how), S14,
+S15 (now also: ask paxx12 to un-hide the firmware's Spoolman Tag Storage
+setting). Earlier queue unchanged.
+
+## Session 2026-12-13 (later) — U29 S13 testing and S12b wording, not committed
+
+S13 old Spoolman (.188, maintainer OK) passed. Test Spoolman 0.27.1 at
+192.168.1.180:7912, seeded from the .188 backup (`~/SpoolmanBackups/`). Round A
+so far: pair to #147 wrote both lists; a Write with #148 selected went through
+"Move it" and moved the sticker in both lists. The maintainer saw no move
+question on the first pairing; on .180 the sticker was on no spool then (the
+backup predates it), so no question was due.
+S12b done: the setting is its own card, "Link tags to spools with: card_uids /
+Spoolman tags (0.27+)", "Native tags" renamed "Spoolman tags" in every message.
+**808 tests, 0 failures**; lint unchanged, 0 errors; installed. **Nothing
+committed, nothing pushed.** Printer still on .188, untouched.
+
+**Open**: rest of S13 round A (re-check the move question with #142, then
+mismatch and Fix cases, switch both ways), printer round, S14, S15.
+
+## Session 2026-12-13 (evening) — U29 S12e (one list only) built, not committed
+
+Maintainer: "AIDLC continue spoolpainter andriod app, implement next steps".
+Earlier the same day (recorded in the plan, not here): S12c (box restyled), S12d
+(Read searches the default list only), then S12e planned: **one list only**,
+which replaces "write both", the mismatch box and Match.
+
+- **S12e built** (plan §4 S12e "Done"): Read, the "Re-pair this tag…" question
+  and every write use the list picked in Settings only; the other list is
+  never read or written. Switching still copies every tag into the new list
+  and leaves the old one alone. No Card UIDs field in Spoolman while native
+  tags is picked; switching back to Card UIDs creates it first. The form's tag
+  ID and the tag count come from the picked list.
+- **799 tests, 0 failures**; non-vacuity checks fail as expected (13 and 4);
+  lint 334, 0 errors (unchanged). Debug APK built, **not installed**.
+- **Version check moved to Settings** (maintainer: "make this version check
+  change"): `/info` only on Settings open, after a URL save, and in the switch;
+  Reads and Writes trust the picked list, no fallback to Card UIDs; an old
+  server's error says "Select Card UIDs in Settings". **800 tests, 0
+  failures**; lint unchanged; debug APK rebuilt, **not installed**.
+- **S13 phone round on this build done** (2026-12-14, .180, 0.27.1): Read,
+  Writes and both switches correct; Card UIDs = native for all 128 tags at the
+  end. Details in the plan's S13 block.
+- **Settings card renamed** (maintainer: the title made no sense): "Spoolman
+  tag storage", help line "Where Spoolman saves your tag UIDs. Pick the same
+  as your printer." 800 tests, 0 failures; installed on the phone.
+- **S10 hidden rule restored** (S12b had made the card always shown): on
+  Spoolman older than 0.27, or not reachable, Settings shows only the info
+  line; the choice shows on 0.27+ or while native tags is picked. 808 tests,
+  0 failures; lint baseline; installed.
+- **Committed and pushed 2026-12-14** (maintainer: "ok to push", "ok keep it"):
+  one commit "feat: Spoolman native tags (U29)" with the D3 co-author trailer,
+  pushed to `origin/v2` with `9db7eb6` and `fac54c8`.
+
+**Open**
+- S13 printer round (U1 at .135 pointed at .180, app first, then printer):
+  maintainer to decide. Old-server-with-native on the phone: suggested skip.
+- Phone stay-awake (`stay_on_while_plugged_in`) is 15; set back to 0 after
+  testing.
+- S14 docs (release notes, README, What's new: now "one list, switch copies"),
+  S15 GitHub (approval at the time).
+- Earlier queue unchanged: U35 S5, UI-77, U30, UI-53, PR #17.

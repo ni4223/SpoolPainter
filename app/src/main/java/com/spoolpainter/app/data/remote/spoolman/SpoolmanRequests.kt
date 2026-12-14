@@ -100,3 +100,9 @@ data class ExtraFieldDef(
     val order: Int,
     val default_value: String,
 )
+
+/** Body of `POST /api/v1/spool/{id}/tag` (Spoolman 0.27+). */
+data class TagLinkBody(
+    val uid: String,
+    val format: String? = null,
+)

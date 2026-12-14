@@ -35,44 +35,44 @@ class SpoolmanRepositoryFindByCardUidTest {
     @Test
     fun `empty CardUid short-circuits to empty Success without HTTP`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
-        val outcome = h.repository.findSpoolsByCardUid(CardUid(""))
+        val outcome = h.repository.findTagHolders(CardUid(""))
         assertEquals(SpoolmanOutcome.Success(emptyList<SpoolmanSpool>()), outcome)
         assertTrue(h.fakeApi.callLog.none { it.startsWith("listSpools") })
     }
 
     @Test
-    fun `findSpoolsByCardUid returnsMatch byDecodedExtraCardUids`() = runTest {
+    fun `findTagHolders returnsMatch byDecodedExtraCardUids`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
         h.fakeApi.spoolList += spool(1, cardUids = listOf(CardUid("AABBCCDD")))
         h.fakeApi.spoolList += spool(2, cardUids = listOf(CardUid("11223344")))
-        val outcome = h.repository.findSpoolsByCardUid(CardUid("AABBCCDD"))
+        val outcome = h.repository.findTagHolders(CardUid("AABBCCDD"))
         assertTrue(outcome is SpoolmanOutcome.Success)
         assertEquals(listOf(1), (outcome as SpoolmanOutcome.Success).data.map { it.id })
     }
 
     @Test
-    fun `findSpoolsByCardUid includesArchivedSpools`() = runTest {
+    fun `findTagHolders includesArchivedSpools`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
         h.fakeApi.spoolList += spool(1, cardUids = listOf(CardUid("AABBCCDD")), archived = true)
-        val outcome = h.repository.findSpoolsByCardUid(CardUid("AABBCCDD"))
+        val outcome = h.repository.findTagHolders(CardUid("AABBCCDD"))
         assertTrue(outcome is SpoolmanOutcome.Success)
         assertEquals(listOf(1), (outcome as SpoolmanOutcome.Success).data.map { it.id })
         assertTrue(h.fakeApi.callLog.any { it.contains("allowArchived=true") })
     }
 
     @Test
-    fun `findSpoolsByCardUid returnsEmpty whenNoMatch`() = runTest {
+    fun `findTagHolders returnsEmpty whenNoMatch`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
         h.fakeApi.spoolList += spool(1, cardUids = listOf(CardUid("11223344")))
-        val outcome = h.repository.findSpoolsByCardUid(CardUid("AABBCCDD"))
+        val outcome = h.repository.findTagHolders(CardUid("AABBCCDD"))
         assertEquals(SpoolmanOutcome.Success(emptyList<SpoolmanSpool>()), outcome)
     }
 
     @Test
-    fun `findSpoolsByCardUid normalisesUidCaseAtCompareTime`() = runTest {
+    fun `findTagHolders normalisesUidCaseAtCompareTime`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
         h.fakeApi.spoolList += spool(1, extraOverride = mapOf("card_uids" to "\"aabbccdd\""))
-        val outcome = h.repository.findSpoolsByCardUid(CardUid("AABBCCDD"))
+        val outcome = h.repository.findTagHolders(CardUid("AABBCCDD"))
         assertTrue(outcome is SpoolmanOutcome.Success)
         assertEquals(listOf(1), (outcome as SpoolmanOutcome.Success).data.map { it.id })
     }
@@ -80,7 +80,7 @@ class SpoolmanRepositoryFindByCardUidTest {
     @Test
     fun `query uses limit 1000 offset 0 allowArchived true`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
-        h.repository.findSpoolsByCardUid(CardUid("AABBCCDD"))
+        h.repository.findTagHolders(CardUid("AABBCCDD"))
         assertTrue(h.fakeApi.callLog.contains("listSpools(limit=1000,offset=0,allowArchived=true)"))
     }
 
@@ -88,7 +88,7 @@ class SpoolmanRepositoryFindByCardUidTest {
     fun `HttpError surfaces with code and connectivity Reachable`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
         h.fakeApi.failListSpools = FakeSpoolmanApi.Failure.Http(500, "boom")
-        val outcome = h.repository.findSpoolsByCardUid(CardUid("AABBCCDD"))
+        val outcome = h.repository.findTagHolders(CardUid("AABBCCDD"))
         assertTrue(outcome is SpoolmanOutcome.HttpError)
         assertEquals(500, (outcome as SpoolmanOutcome.HttpError).code)
         assertEquals(ConnectivityState.Reachable, h.repository.connectivity.value)
@@ -98,7 +98,7 @@ class SpoolmanRepositoryFindByCardUidTest {
     fun `IOException returns NetworkError and connectivity Unreachable`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
         h.fakeApi.failListSpools = FakeSpoolmanApi.Failure.Throws(IOException("eof"))
-        val outcome = h.repository.findSpoolsByCardUid(CardUid("AABBCCDD"))
+        val outcome = h.repository.findTagHolders(CardUid("AABBCCDD"))
         assertTrue(outcome is SpoolmanOutcome.NetworkError)
         assertTrue(h.repository.connectivity.value is ConnectivityState.Unreachable)
     }
@@ -106,7 +106,7 @@ class SpoolmanRepositoryFindByCardUidTest {
     @Test
     fun `URL not configured short-circuits and connectivity stays Unknown`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder, initialUrl = "")
-        val outcome = h.repository.findSpoolsByCardUid(CardUid("AABBCCDD"))
+        val outcome = h.repository.findTagHolders(CardUid("AABBCCDD"))
         assertTrue(outcome is SpoolmanOutcome.NetworkError)
         assertTrue((outcome as SpoolmanOutcome.NetworkError).cause is UrlNotConfiguredException)
         assertEquals(ConnectivityState.Unknown, h.repository.connectivity.value)

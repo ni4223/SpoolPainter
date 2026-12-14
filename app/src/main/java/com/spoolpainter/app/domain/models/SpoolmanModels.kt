@@ -22,6 +22,16 @@ data class SpoolmanSpool(
     // ISO-8601 string from Spoolman; null on freshly-created spools that
     // haven't had filament consumed yet. Used by SortKey.LastUsed.
     val last_used: String? = null,
+    // U29: native tags (Spoolman 0.27+), listed on every spool payload. Null
+    // on older servers; Gson skips Kotlin defaults, so never assume non-null.
+    val tags: List<SpoolmanTag>? = null,
+)
+
+/** A native tag on a spool (Spoolman 0.27+). The server stores [uid]
+ *  normalised: uppercase hex, separators stripped. */
+data class SpoolmanTag(
+    val uid: String? = null,
+    val format: String? = null,
 )
 
 data class SpoolmanFilament(
@@ -56,3 +66,13 @@ data class SpoolmanResponse<T>(
 data class SpoolmanInfo(
     val version: String? = null,
 )
+
+/** Body of Spoolman's 409 on `POST /spool/{id}/tag`: the tag is held by
+ *  another spool ([spool_id]) or by a filament ([filament_id]). Both null
+ *  when the holder isn't a row; [message] still says what. */
+data class TagConflictBody(
+    val message: String? = null,
+    val spool_id: Int? = null,
+    val filament_id: Int? = null,
+)
+

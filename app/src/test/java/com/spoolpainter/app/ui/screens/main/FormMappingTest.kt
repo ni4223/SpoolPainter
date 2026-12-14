@@ -389,7 +389,7 @@ class FormMappingTest {
             spool = spool,
             currentUid = null,
             rawWriteMode = false,
-            uidSource = FormMapping.SpoolmanUidSource.FromCardUidsOrClear,
+            uidSource = FormMapping.SpoolmanUidSource.FromSpoolTagsOrClear,
         )
         assertEquals(CardUid("AABBCCDD"), form.cardUid)
     }
@@ -405,7 +405,7 @@ class FormMappingTest {
             spool = spool,
             currentUid = uid,
             rawWriteMode = false,
-            uidSource = FormMapping.SpoolmanUidSource.FromCardUidsOrClear,
+            uidSource = FormMapping.SpoolmanUidSource.FromSpoolTagsOrClear,
         )
         assertNull(form.cardUid)
     }
@@ -425,8 +425,26 @@ class FormMappingTest {
             spool = spool,
             currentUid = null,
             rawWriteMode = false,
-            uidSource = FormMapping.SpoolmanUidSource.FromCardUidsOrClear,
+            uidSource = FormMapping.SpoolmanUidSource.FromSpoolTagsOrClear,
         )
         assertEquals(CardUid("AABBCCDD"), form.cardUid)
+    }
+
+    @Test
+    fun `fromSpoolman on native takes the UID from native tags, not card_uids`() {
+        val spool = SpoolmanSpool(
+            id = 1,
+            filament = SpoolmanFilament(id = 10, material = "PLA"),
+            extra = mapOf("card_uids" to ExtraCardUidsCodec.encode(listOf(CardUid("AABBCCDD")))),
+            tags = listOf(com.spoolpainter.app.domain.models.SpoolmanTag(uid = "11:22:33:44")),
+        )
+        val form = FormMapping.fromSpoolman(
+            spool = spool,
+            currentUid = null,
+            rawWriteMode = false,
+            uidSource = FormMapping.SpoolmanUidSource.FromSpoolTagsOrClear,
+            tagStore = com.spoolpainter.app.data.local.TagStore.Native,
+        )
+        assertEquals(CardUid("11223344"), form.cardUid)
     }
 }

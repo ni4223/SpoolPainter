@@ -95,7 +95,7 @@ open class CreateAndPairUseCase @Inject constructor(
             // append itself fails, fall through to the write outcome — the
             // user can retry. The spool always pre-exists (Save created it);
             // Write only maps a UID, never creates or deletes a spool.
-            when (val append = spoolman.appendCardUidToSpool(spoolId, observedUid)) {
+            when (val append = spoolman.linkTagToSpool(spoolId, observedUid)) {
                 is SpoolmanOutcome.Success -> Unit
                 else -> if (writeResult is WriteResult.Success) {
                     return CreateAndPairResult.SpoolmanFailed(observedUid, append)

@@ -2,6 +2,7 @@ package com.spoolpainter.app.support
 
 import com.spoolpainter.app.data.remote.spoolman.ConnectivityState
 import com.spoolpainter.app.data.remote.spoolman.ExpanderOverrides
+import com.spoolpainter.app.data.remote.spoolman.NativeTagSupport
 import com.spoolpainter.app.data.remote.spoolman.FilamentPatchResult
 import com.spoolpainter.app.data.remote.spoolman.NewSpoolBundle
 import com.spoolpainter.app.data.remote.spoolman.PatchFilamentBody
@@ -10,11 +11,13 @@ import com.spoolpainter.app.data.remote.spoolman.SpoolmanApi
 import com.spoolpainter.app.data.remote.spoolman.SpoolmanApiFactory
 import com.spoolpainter.app.data.remote.spoolman.SpoolmanOutcome
 import com.spoolpainter.app.data.remote.spoolman.SpoolmanRepository
+import com.spoolpainter.app.data.local.TagStore
 import com.spoolpainter.app.domain.models.SpoolmanFilament
 import com.spoolpainter.app.domain.models.SpoolmanSpool
 import com.spoolpainter.app.domain.models.SpoolmanVendor
 import com.spoolpainter.app.domain.primitives.CardUid
 import com.spoolpainter.app.domain.usecases.NewFilamentRequest
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -45,6 +48,45 @@ class FakeSpoolmanRepository(
 
     fun setConnectivity(state: ConnectivityState) {
         _connectivity.value = state
+    }
+
+    private val _nativeTagSupport = MutableStateFlow<NativeTagSupport>(NativeTagSupport.Unknown)
+    override val nativeTagSupport: StateFlow<NativeTagSupport> = _nativeTagSupport.asStateFlow()
+
+    fun setNativeTagSupport(support: NativeTagSupport) {
+        _nativeTagSupport.value = support
+    }
+
+    var checkServerVersionCalls = 0
+
+    /** Set to hold each version check until completed. */
+    var checkServerVersionGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun checkServerVersion(): NativeTagSupport {
+        checkServerVersionCalls++
+        checkServerVersionGate?.await()
+        return _nativeTagSupport.value
+    }
+
+    var nextFetchAllSpoolsResult: SpoolmanOutcome<List<SpoolmanSpool>>? = null
+
+    override suspend fun fetchAllSpools(): SpoolmanOutcome<List<SpoolmanSpool>> =
+        nextFetchAllSpoolsResult ?: SpoolmanOutcome.Success(spools.value)
+
+    /** (store, spoolId, uid, add) per call. */
+    val tagStoreWrites: MutableList<String> = mutableListOf()
+    var nextWriteTagInStoreResult: SpoolmanOutcome<SpoolmanSpool>? = null
+
+    override suspend fun writeTagInStore(
+        store: TagStore,
+        spoolId: Int,
+        uid: CardUid,
+        add: Boolean,
+    ): SpoolmanOutcome<SpoolmanSpool> {
+        tagStoreWrites += "${if (add) "add" else "remove"} $store #$spoolId ${uid.hex}"
+        return nextWriteTagInStoreResult ?: SpoolmanOutcome.Success(
+            SpoolmanSpool(id = spoolId, filament = SpoolmanFilament(id = 0)),
+        )
     }
 
     var nextFindSpoolsByCardUidResult: SpoolmanOutcome<List<SpoolmanSpool>> =
@@ -98,7 +140,7 @@ class FakeSpoolmanRepository(
     var lastPatchFilament: Pair<Int, PatchFilamentBody>? = null
         private set
 
-    override suspend fun findSpoolsByCardUid(uid: CardUid): SpoolmanOutcome<List<SpoolmanSpool>> {
+    override suspend fun findTagHolders(uid: CardUid): SpoolmanOutcome<List<SpoolmanSpool>> {
         lastFindUid = uid
         return nextFindSpoolsByCardUidResult
     }
@@ -116,7 +158,7 @@ class FakeSpoolmanRepository(
             ?: SpoolmanOutcome.HttpError(404, "not found")
     }
 
-    override suspend fun appendCardUidToSpool(
+    override suspend fun linkTagToSpool(
         spoolId: Int,
         uid: CardUid,
     ): SpoolmanOutcome<SpoolmanSpool> {
@@ -126,7 +168,7 @@ class FakeSpoolmanRepository(
             ?: SpoolmanOutcome.ParseError(IllegalStateException("nextAppendCardUidResult not set"))
     }
 
-    override suspend fun removeCardUidFromSpool(
+    override suspend fun unlinkTagFromSpool(
         spoolId: Int,
         uid: CardUid,
     ): SpoolmanOutcome<SpoolmanSpool> {
@@ -273,8 +315,22 @@ class FakeSpoolmanRepository(
     override suspend fun testConnection(): SpoolmanOutcome<String> =
         nextTestConnectionResult ?: SpoolmanOutcome.Success("test")
 
-    override suspend fun ensureExtraFieldsRegistered(): SpoolmanOutcome<Unit> =
-        nextEnsureExtraFieldsResult ?: SpoolmanOutcome.Success(Unit)
+    var ensureCardUidsFieldCalls: Int = 0
+        private set
+    var nextEnsureCardUidsFieldResult: SpoolmanOutcome<Unit>? = null
+
+    override suspend fun ensureCardUidsField(): SpoolmanOutcome<Unit> {
+        ensureCardUidsFieldCalls++
+        return nextEnsureCardUidsFieldResult ?: SpoolmanOutcome.Success(Unit)
+    }
+
+    /** includeCardUids per call. */
+    val ensureExtraFieldsCalls: MutableList<Boolean> = mutableListOf()
+
+    override suspend fun ensureExtraFieldsRegistered(includeCardUids: Boolean): SpoolmanOutcome<Unit> {
+        ensureExtraFieldsCalls += includeCardUids
+        return nextEnsureExtraFieldsResult ?: SpoolmanOutcome.Success(Unit)
+    }
 
     fun setSpools(spools: List<SpoolmanSpool>) {
         _spools.value = spools

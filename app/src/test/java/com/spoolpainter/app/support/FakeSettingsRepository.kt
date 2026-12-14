@@ -6,6 +6,7 @@ import com.spoolpainter.app.data.local.Settings
 import com.spoolpainter.app.data.local.SettingsRepository
 import com.spoolpainter.app.data.local.SortDirection
 import com.spoolpainter.app.data.local.SpoolSortKey
+import com.spoolpainter.app.data.local.TagStore
 import com.spoolpainter.app.data.local.ThemeOverride
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -61,6 +62,10 @@ class FakeSettingsRepository(initial: Settings = Settings()) : SettingsRepositor
 
     override suspend fun setLastSeenWhatsNewVersion(version: Int) {
         _settings.update { it.copy(lastSeenWhatsNewVersion = version) }
+    }
+
+    override suspend fun setTrustedTagStore(tagStore: TagStore) {
+        _settings.update { it.copy(trustedTagStore = tagStore) }
     }
 
     fun pushSettings(value: Settings) {

@@ -82,7 +82,7 @@ open class VendorUidOnlyPairUseCase @Inject constructor(
                 }
             }
         }
-        return when (val append = spoolman.appendCardUidToSpool(selectedSpoolId, input.observedUid)) {
+        return when (val append = spoolman.linkTagToSpool(selectedSpoolId, input.observedUid)) {
             is SpoolmanOutcome.Success -> VendorUidOnlyPairResult.Success.UidPaired(
                 spoolId = selectedSpoolId,
                 uid = input.observedUid,
@@ -138,7 +138,7 @@ open class VendorUidOnlyPairUseCase @Inject constructor(
             SpoolmanOutcome.ParseError(IllegalStateException("no spool id from createSpool")),
         )
 
-        return when (val append = spoolman.appendCardUidToSpool(newId, input.observedUid)) {
+        return when (val append = spoolman.linkTagToSpool(newId, input.observedUid)) {
             is SpoolmanOutcome.Success -> VendorUidOnlyPairResult.Success.UidPaired(
                 spoolId = newId,
                 uid = input.observedUid,

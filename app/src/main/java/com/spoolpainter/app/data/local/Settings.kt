@@ -18,7 +18,16 @@ data class Settings(
     // 0 = never recorded; drives the one-time showcase trigger in
     // WhatsNewController. Unknown to pre-U15 payloads, read back as 0.
     val lastSeenWhatsNewVersion: Int = 0,
+    // U29 S12e: the one Spoolman tag list the app reads and writes (the other
+    // is left alone). The name is from the earlier two-list design and kept so
+    // saved settings still load; pre-U29 payloads read back as CardUids.
+    val trustedTagStore: TagStore = TagStore.CardUids,
 )
+
+/** Spoolman's two places for a tag link: the `card_uids` extra field, or the
+ *  native tags added in Spoolman 0.27. */
+@Serializable
+enum class TagStore { CardUids, Native }
 
 @Serializable
 enum class SpoolSortKey { Material, Brand, Id, LastUsed }

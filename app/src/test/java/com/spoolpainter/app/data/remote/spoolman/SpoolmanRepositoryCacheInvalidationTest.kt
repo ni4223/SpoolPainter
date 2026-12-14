@@ -32,7 +32,7 @@ class SpoolmanRepositoryCacheInvalidationTest {
         h.repository.refresh()
         assertEquals(1, h.repository.spools.value.size)
 
-        h.repository.appendCardUidToSpool(1, CardUid("AABBCCDD"))
+        h.repository.linkTagToSpool(1, CardUid("AABBCCDD"))
         assertEquals(1, h.repository.spools.value.size)
         assertEquals(
             "\"AABBCCDD\"",
@@ -63,7 +63,7 @@ class SpoolmanRepositoryCacheInvalidationTest {
     }
 
     @Test
-    fun `findSpoolsByCardUid does not touch spools cache`() = runTest {
+    fun `findTagHolders does not touch spools cache`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
         h.fakeApi.spoolList += SpoolmanSpool(
             id = 1,
@@ -72,7 +72,7 @@ class SpoolmanRepositoryCacheInvalidationTest {
         )
         // Pre-condition: cache is empty (no refresh)
         assertTrue(h.repository.spools.value.isEmpty())
-        h.repository.findSpoolsByCardUid(CardUid("AABBCCDD"))
+        h.repository.findTagHolders(CardUid("AABBCCDD"))
         assertTrue(h.repository.spools.value.isEmpty())
     }
 

@@ -132,7 +132,7 @@ class MoveOnBindUseCaseTest {
     }
 
     @Test
-    fun `failed when findSpoolsByCardUid returns http error`() = runTest {
+    fun `failed when findTagHolders returns http error`() = runTest {
         spoolman.nextFindSpoolsByCardUidResult = SpoolmanOutcome.HttpError(503, "down")
 
         val outcome = useCase.invoke(uid, targetSpoolId = 42)

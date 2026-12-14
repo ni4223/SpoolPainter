@@ -3473,6 +3473,17 @@ ASA-CF 27.
 **State**: **planned 2026-11-22 as U29**, design decided by the maintainer, not
 started (planning only, no code yet). Plan:
 `construction/plans/u29-spoolman-native-tags-code-generation-plan.md`.
+**Revised 2026-12-12 (plan §0, §3 D5)**: the printer on `card_uids` (its
+default) moves tags in `card_uids` only and ignores native tags, so in Both mode
+"native wins" can pick the old spool. The printer's own switch also clears
+`card_uids`. **Maintainer's design (2026-12-12, plan §1)**: on Spoolman 0.27+
+write both stores; the user picks which store the app trusts; on a mismatch use
+the picked store and show a warning with a Fix button (D8, nothing changes until
+it's pressed). D7: switching the app's store lines all tags up (app first, then
+printer). D6: a tag only in the other store gets the same warning. D3: **built
+fresh on `v2`; PR #20 to be closed** (comment drafted in the plan §6, not
+posted). **All decisions answered; ready to build.** The open questions and
+PR #20 lessons below are superseded by the plan.
 **Found in**: GitHub #19 (sibaar), the firmware coordination request on
 paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware **#805** (paxx12 tagged
 SpoolPainter; the maintainer replied 2026-11-04 "I will try to switch over when i

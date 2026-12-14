@@ -27,7 +27,7 @@ class SpoolmanRepositoryRemoveCardUidTest {
     }
 
     @Test
-    fun `removeCardUidFromSpool happyPath removesUidFromList`() = runTest {
+    fun `unlinkTagFromSpool happyPath removesUidFromList`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
         h.fakeApi.spoolExtraFields += "card_uids"
         seedSpool(
@@ -38,7 +38,7 @@ class SpoolmanRepositoryRemoveCardUidTest {
                 ),
             ),
         )
-        val outcome = h.repository.removeCardUidFromSpool(1, CardUid("AABBCCDD"))
+        val outcome = h.repository.unlinkTagFromSpool(1, CardUid("AABBCCDD"))
         assertTrue(outcome is SpoolmanOutcome.Success)
         assertEquals(
             "\"11223344\"",
@@ -47,40 +47,40 @@ class SpoolmanRepositoryRemoveCardUidTest {
     }
 
     @Test
-    fun `removeCardUidFromSpool emptyResult preservesCardUidsKey`() = runTest {
+    fun `unlinkTagFromSpool emptyResult preservesCardUidsKey`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
         h.fakeApi.spoolExtraFields += "card_uids"
         seedSpool(
             h.fakeApi, 1,
             extra = mapOf("card_uids" to ExtraCardUidsCodec.encode(listOf(CardUid("AABBCCDD")))),
         )
-        val outcome = h.repository.removeCardUidFromSpool(1, CardUid("AABBCCDD"))
+        val outcome = h.repository.unlinkTagFromSpool(1, CardUid("AABBCCDD"))
         assertTrue(outcome is SpoolmanOutcome.Success)
         assertEquals("\"\"", (outcome as SpoolmanOutcome.Success).data.extra?.get("card_uids"))
     }
 
     @Test
-    fun `removeCardUidFromSpool idempotent whenUidAbsent`() = runTest {
+    fun `unlinkTagFromSpool idempotent whenUidAbsent`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
         h.fakeApi.spoolExtraFields += "card_uids"
         seedSpool(
             h.fakeApi, 1,
             extra = mapOf("card_uids" to ExtraCardUidsCodec.encode(listOf(CardUid("11223344")))),
         )
-        val outcome = h.repository.removeCardUidFromSpool(1, CardUid("AABBCCDD"))
+        val outcome = h.repository.unlinkTagFromSpool(1, CardUid("AABBCCDD"))
         assertTrue(outcome is SpoolmanOutcome.Success)
         assertTrue(h.fakeApi.callLog.none { it.startsWith("patchSpool") })
     }
 
     @Test
-    fun `removeCardUidFromSpool lazyBootstrap on400UnknownField`() = runTest {
+    fun `unlinkTagFromSpool lazyBootstrap on400UnknownField`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
         // Field NOT pre-registered → first PATCH 400, bootstrap registers, retry succeeds.
         seedSpool(
             h.fakeApi, 1,
             extra = mapOf("card_uids" to ExtraCardUidsCodec.encode(listOf(CardUid("AABBCCDD")))),
         )
-        val outcome = h.repository.removeCardUidFromSpool(1, CardUid("AABBCCDD"))
+        val outcome = h.repository.unlinkTagFromSpool(1, CardUid("AABBCCDD"))
         assertTrue("got $outcome", outcome is SpoolmanOutcome.Success)
         assertTrue(h.fakeApi.callLog.contains("postField(spool,card_uids)"))
     }
@@ -88,7 +88,7 @@ class SpoolmanRepositoryRemoveCardUidTest {
     @Test
     fun `empty UID rejected`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
-        val outcome = h.repository.removeCardUidFromSpool(1, CardUid(""))
+        val outcome = h.repository.unlinkTagFromSpool(1, CardUid(""))
         assertTrue(outcome is SpoolmanOutcome.NetworkError)
         assertTrue((outcome as SpoolmanOutcome.NetworkError).cause is IllegalArgumentException)
     }
@@ -102,7 +102,7 @@ class SpoolmanRepositoryRemoveCardUidTest {
             extra = mapOf("card_uids" to ExtraCardUidsCodec.encode(listOf(CardUid("AABBCCDD")))),
         )
         h.fakeApi.failGetSpool = FakeSpoolmanApi.Failure.Http(404, "missing")
-        val outcome = h.repository.removeCardUidFromSpool(1, CardUid("AABBCCDD"))
+        val outcome = h.repository.unlinkTagFromSpool(1, CardUid("AABBCCDD"))
         assertTrue(outcome is SpoolmanOutcome.HttpError)
     }
 
@@ -115,7 +115,7 @@ class SpoolmanRepositoryRemoveCardUidTest {
             extra = mapOf("card_uids" to ExtraCardUidsCodec.encode(listOf(CardUid("AABBCCDD")))),
         )
         h.fakeApi.failPatchSpool = FakeSpoolmanApi.Failure.Throws(IOException("eof"))
-        val outcome = h.repository.removeCardUidFromSpool(1, CardUid("AABBCCDD"))
+        val outcome = h.repository.unlinkTagFromSpool(1, CardUid("AABBCCDD"))
         assertTrue(outcome is SpoolmanOutcome.NetworkError)
     }
 }

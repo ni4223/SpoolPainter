@@ -33,11 +33,11 @@ class SpoolmanRepositoryAppendCardUidTest {
     }
 
     @Test
-    fun `appendCardUidToSpool emitsFullExtraPatch`() = runTest {
+    fun `linkTagToSpool emitsFullExtraPatch`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
         h.fakeApi.spoolExtraFields += "card_uids"
         seedSpool(h.fakeApi, 1)
-        val outcome = h.repository.appendCardUidToSpool(1, CardUid("AABBCCDD"))
+        val outcome = h.repository.linkTagToSpool(1, CardUid("AABBCCDD"))
         assertTrue(outcome is SpoolmanOutcome.Success)
         val spool = (outcome as SpoolmanOutcome.Success).data
         assertEquals("\"AABBCCDD\"", spool.extra?.get("card_uids"))
@@ -45,25 +45,25 @@ class SpoolmanRepositoryAppendCardUidTest {
     }
 
     @Test
-    fun `appendCardUidToSpool idempotent whenUidAlreadyPresent`() = runTest {
+    fun `linkTagToSpool idempotent whenUidAlreadyPresent`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
         h.fakeApi.spoolExtraFields += "card_uids"
         seedSpool(
             h.fakeApi, 1,
             extra = mapOf("card_uids" to ExtraCardUidsCodec.encode(listOf(CardUid("AABBCCDD")))),
         )
-        val outcome = h.repository.appendCardUidToSpool(1, CardUid("AABBCCDD"))
+        val outcome = h.repository.linkTagToSpool(1, CardUid("AABBCCDD"))
         assertTrue(outcome is SpoolmanOutcome.Success)
         assertTrue(h.fakeApi.callLog.none { it.startsWith("patchSpool") })
     }
 
     @Test
-    fun `appendCardUidToSpool preservesOtherExtraKeys`() = runTest {
+    fun `linkTagToSpool preservesOtherExtraKeys`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
         h.fakeApi.spoolExtraFields += "card_uids"
         h.fakeApi.spoolExtraFields += "foo"
         seedSpool(h.fakeApi, 1, extra = mapOf("foo" to "bar"))
-        val outcome = h.repository.appendCardUidToSpool(1, CardUid("AABBCCDD"))
+        val outcome = h.repository.linkTagToSpool(1, CardUid("AABBCCDD"))
         assertTrue(outcome is SpoolmanOutcome.Success)
         val spool = (outcome as SpoolmanOutcome.Success).data
         assertEquals("bar", spool.extra?.get("foo"))
@@ -71,11 +71,11 @@ class SpoolmanRepositoryAppendCardUidTest {
     }
 
     @Test
-    fun `appendCardUidToSpool lazyBootstrap on400UnknownField`() = runTest {
+    fun `linkTagToSpool lazyBootstrap on400UnknownField`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
         // Field NOT pre-registered → first PATCH 400, bootstrap registers, retry succeeds.
         seedSpool(h.fakeApi, 1)
-        val outcome = h.repository.appendCardUidToSpool(1, CardUid("AABBCCDD"))
+        val outcome = h.repository.linkTagToSpool(1, CardUid("AABBCCDD"))
         assertTrue("got $outcome", outcome is SpoolmanOutcome.Success)
         assertTrue(h.fakeApi.callLog.contains("postField(spool,card_uids)"))
         // Two patchSpool entries: the failing first attempt + the retry.
@@ -86,7 +86,7 @@ class SpoolmanRepositoryAppendCardUidTest {
     }
 
     @Test
-    fun `appendCardUidToSpool propagates400AfterBootstrap`() = runTest {
+    fun `linkTagToSpool propagates400AfterBootstrap`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
         seedSpool(h.fakeApi, 1)
         // Sticky 400 ensures both attempts fail; bootstrap runs in between but
@@ -94,7 +94,7 @@ class SpoolmanRepositoryAppendCardUidTest {
         h.fakeApi.failPatchSpool = FakeSpoolmanApi.Failure.Http(
             400, "Unknown extra field: card_uids",
         )
-        val outcome = h.repository.appendCardUidToSpool(1, CardUid("AABBCCDD"))
+        val outcome = h.repository.linkTagToSpool(1, CardUid("AABBCCDD"))
         assertTrue(outcome is SpoolmanOutcome.HttpError)
         assertEquals(400, (outcome as SpoolmanOutcome.HttpError).code)
         // Two attempts means two patchSpool log entries.
@@ -102,12 +102,12 @@ class SpoolmanRepositoryAppendCardUidTest {
     }
 
     @Test
-    fun `appendCardUidToSpool returnsErrorOnGetFailure`() = runTest {
+    fun `linkTagToSpool returnsErrorOnGetFailure`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
         h.fakeApi.spoolExtraFields += "card_uids"
         seedSpool(h.fakeApi, 1)
         h.fakeApi.failGetSpool = FakeSpoolmanApi.Failure.Http(500, "boom")
-        val outcome = h.repository.appendCardUidToSpool(1, CardUid("AABBCCDD"))
+        val outcome = h.repository.linkTagToSpool(1, CardUid("AABBCCDD"))
         assertTrue(outcome is SpoolmanOutcome.HttpError)
         assertEquals(500, (outcome as SpoolmanOutcome.HttpError).code)
     }
@@ -115,7 +115,7 @@ class SpoolmanRepositoryAppendCardUidTest {
     @Test
     fun `empty UID rejected with NetworkError IllegalArgumentException`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)
-        val outcome = h.repository.appendCardUidToSpool(1, CardUid(""))
+        val outcome = h.repository.linkTagToSpool(1, CardUid(""))
         assertTrue(outcome is SpoolmanOutcome.NetworkError)
         assertTrue((outcome as SpoolmanOutcome.NetworkError).cause is IllegalArgumentException)
     }
@@ -126,7 +126,7 @@ class SpoolmanRepositoryAppendCardUidTest {
         h.fakeApi.spoolExtraFields += "card_uids"
         seedSpool(h.fakeApi, 1)
         h.fakeApi.failPatchSpool = FakeSpoolmanApi.Failure.Throws(IOException("conn"))
-        val outcome = h.repository.appendCardUidToSpool(1, CardUid("AABBCCDD"))
+        val outcome = h.repository.linkTagToSpool(1, CardUid("AABBCCDD"))
         assertTrue(outcome is SpoolmanOutcome.NetworkError)
     }
 }

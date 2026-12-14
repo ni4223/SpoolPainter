@@ -100,7 +100,7 @@ open class TwoTagUseCase @Inject constructor(
             }
         }
 
-        when (val append = spoolman.appendCardUidToSpool(input.spoolId, tappedUid)) {
+        when (val append = spoolman.linkTagToSpool(input.spoolId, tappedUid)) {
             is SpoolmanOutcome.Success -> Unit
             else -> return TwoTagResult.SpoolmanFailed(tappedUid, append)
         }

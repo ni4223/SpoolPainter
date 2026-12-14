@@ -62,6 +62,9 @@ fun SettingsScreen(
     val themeOverride by viewModel.themeOverride.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // U29: check the Spoolman version on every open (see onShown).
+    LaunchedEffect(Unit) { viewModel.onShown() }
+
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             if (effect is UiEffect.ShowSnackbar) {
@@ -141,6 +144,17 @@ fun SettingsScreen(
             ) {
                 Text("Refresh spool list")
             }
+            SettingsTagStoreSection(
+                trusted = state.trustedTagStore,
+                support = state.nativeTagSupport,
+                versionAnswered = state.versionAnswered,
+                switchState = state.tagStoreSwitch,
+                urlSet = state.url.isNotBlank(),
+                onSelect = viewModel::onTagStoreSelected,
+                onConfirm = viewModel::onTagStoreSwitchConfirmed,
+                onDismiss = viewModel::onTagStoreSwitchDismissed,
+                testTag = "settings-tag-store",
+            )
             SettingsSortSection(
                 label = "Spool list sort",
                 selectedKey = state.spoolSortKey,

@@ -30,6 +30,7 @@ class SettingsViewModelTest {
         settings = settings,
         spoolman = spoolman,
         nfcReadLog = com.spoolpainter.app.hardware.nfc.NfcReadLog(),
+        switchTagStore = com.spoolpainter.app.domain.usecases.SwitchTagStoreUseCase(spoolman, settings),
     )
 
     @Before

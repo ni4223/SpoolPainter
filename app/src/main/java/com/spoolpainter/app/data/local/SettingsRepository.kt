@@ -33,6 +33,7 @@ interface SettingsRepository {
     suspend fun setCrealitySalt(salt: String)
     suspend fun setCrealityEncKey(key: String)
     suspend fun setLastSeenWhatsNewVersion(version: Int)
+    suspend fun setTrustedTagStore(tagStore: TagStore)
 }
 
 @Singleton
@@ -93,5 +94,9 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setLastSeenWhatsNewVersion(version: Int) {
         store.updateData { it.copy(lastSeenWhatsNewVersion = version) }
+    }
+
+    override suspend fun setTrustedTagStore(tagStore: TagStore) {
+        store.updateData { it.copy(trustedTagStore = tagStore) }
     }
 }

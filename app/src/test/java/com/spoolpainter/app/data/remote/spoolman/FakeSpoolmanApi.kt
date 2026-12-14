@@ -2,8 +2,11 @@ package com.spoolpainter.app.data.remote.spoolman
 
 import com.spoolpainter.app.domain.models.SpoolmanFilament
 import com.spoolpainter.app.domain.models.SpoolmanInfo
+import com.google.gson.Gson
 import com.spoolpainter.app.domain.models.SpoolmanSpool
+import com.spoolpainter.app.domain.models.SpoolmanTag
 import com.spoolpainter.app.domain.models.SpoolmanVendor
+import com.spoolpainter.app.domain.models.TagConflictBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.Response
 
@@ -40,6 +43,19 @@ class FakeSpoolmanApi : SpoolmanApi {
     var nextSpoolCreateHttpError: Failure.Http? = null
     var failPatchFilament: Failure? = null
 
+    // U29 native tag store (Spoolman 0.27+): normalised UID -> holding spool
+    // id, unique across spools and filaments, as on the server. Spool
+    // payloads carry their tags only when [nativeTagsInPayload] (0.27+
+    // servers list them; older ones have no such field).
+    val spoolTags: MutableMap<String, Int> = mutableMapOf()
+    val filamentTags: MutableMap<String, Int> = mutableMapOf()
+    var nativeTagsInPayload: Boolean = true
+    var failLinkTag: Failure? = null
+    var failFindSpoolsByTag: Failure? = null
+    /** An old server ignores `?tag=` and returns every spool (plan F4). */
+    var tagSearchIgnoresFilter: Boolean = false
+    var failUnlinkTag: Failure? = null
+
     val callLog: MutableList<String> = mutableListOf()
 
     override suspend fun getInfo(): Response<SpoolmanInfo> {
@@ -60,7 +76,16 @@ class FakeSpoolmanApi : SpoolmanApi {
         } else {
             spoolList.toList()
         }
-        return Response.success(filtered)
+        return Response.success(filtered.map { it.withNativeTags() })
+    }
+
+    override suspend fun findSpoolsByTag(tag: String, allowArchived: Boolean): Response<List<SpoolmanSpool>> {
+        callLog += "findSpoolsByTag($tag,allowArchived=$allowArchived)"
+        failFindSpoolsByTag?.let { return it.toResponse() }
+        val visible = if (allowArchived) spoolList.toList() else spoolList.filterNot { it.archived }
+        if (tagSearchIgnoresFilter) return Response.success(visible.map { it.withNativeTags() })
+        val holder = spoolTags[normaliseTagUid(tag)]
+        return Response.success(visible.filter { it.id == holder }.map { it.withNativeTags() })
     }
 
     override suspend fun getSpool(spoolId: Int): Response<SpoolmanSpool> {
@@ -68,7 +93,7 @@ class FakeSpoolmanApi : SpoolmanApi {
         failGetSpool?.let { return it.toResponse() }
         val spool = spoolList.firstOrNull { it.id == spoolId }
             ?: return Response.error(404, "not found".toResponseBody(null))
-        return Response.success(spool)
+        return Response.success(spool.withNativeTags())
     }
 
     override suspend fun listFilaments(): Response<List<SpoolmanFilament>> {
@@ -157,6 +182,41 @@ class FakeSpoolmanApi : SpoolmanApi {
         } else {
             Response.error(404, "no such spool".toResponseBody(null))
         }
+    }
+
+    override suspend fun linkTag(spoolId: Int, body: TagLinkBody): Response<SpoolmanTag> {
+        callLog += "linkTag($spoolId,${body.uid})"
+        failLinkTag?.let { return it.toResponse() }
+        if (spoolList.none { it.id == spoolId }) {
+            return Response.error(404, "{\"message\":\"No spool with ID $spoolId found.\"}".toResponseBody(null))
+        }
+        val key = normaliseTagUid(body.uid)
+        filamentTags[key]?.let { filamentId ->
+            val conflict = TagConflictBody("Tag $key is linked to filament $filamentId.", filament_id = filamentId)
+            return Response.error(409, GSON.toJson(conflict).toResponseBody(null))
+        }
+        val holder = spoolTags[key]
+        if (holder != null && holder != spoolId) {
+            val conflict = TagConflictBody("Tag $key is linked to spool $holder.", spool_id = holder)
+            return Response.error(409, GSON.toJson(conflict).toResponseBody(null))
+        }
+        spoolTags[key] = spoolId
+        return Response.success(201, SpoolmanTag(uid = key))
+    }
+
+    override suspend fun unlinkTag(spoolId: Int, uid: String): Response<Unit> {
+        callLog += "unlinkTag($spoolId,$uid)"
+        failUnlinkTag?.let { return it.toResponse() }
+        val key = normaliseTagUid(uid)
+        if (spoolTags[key] != spoolId) {
+            return Response.error(
+                404,
+                "{\"message\":\"Spool $spoolId has no tag with UID $key.\"}".toResponseBody(null),
+            )
+        }
+        spoolTags.remove(key)
+        // Spoolman answers 204 No Content; Retrofit gives a null body for it.
+        return Response.success<Unit>(204, null)
     }
 
     override suspend fun createSpool(body: CreateSpoolRequest): Response<SpoolmanSpool> {
@@ -277,5 +337,18 @@ class FakeSpoolmanApi : SpoolmanApi {
     private fun <T> Failure.toResponse(): Response<T> = when (this) {
         is Failure.Http -> Response.error(code, message.toResponseBody(null))
         is Failure.Throws -> throw cause
+    }
+
+    private fun normaliseTagUid(uid: String): String =
+        uid.replace(Regex("[\\s:_.\\-]"), "").uppercase().removePrefix("0X")
+
+    private fun SpoolmanSpool.withNativeTags(): SpoolmanSpool {
+        if (!nativeTagsInPayload) return copy(tags = null)
+        val held = spoolTags.filterValues { it == id }.keys.map { SpoolmanTag(uid = it) }
+        return copy(tags = held)
+    }
+
+    private companion object {
+        val GSON = Gson()
     }
 }

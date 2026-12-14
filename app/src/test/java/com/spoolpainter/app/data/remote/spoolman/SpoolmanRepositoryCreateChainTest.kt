@@ -49,7 +49,7 @@ class SpoolmanRepositoryCreateChainTest {
             assertEquals("\"Matte\"", createdFilament.extra?.get("variant"))
             val createdSpool = (outcome as SpoolmanOutcome.Success).data
             // The spool is created without card_uids; the use case PATCHes it
-            // in via appendCardUidToSpool after the tap reveals the UID.
+            // in via linkTagToSpool after the tap reveals the UID.
             assertNull(createdSpool.extra?.get("card_uids"))
             assertNull(createdSpool.lot_nr)
         }

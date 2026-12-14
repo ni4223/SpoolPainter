@@ -4,15 +4,20 @@ import com.google.gson.Gson
 import com.google.gson.JsonParseException
 import com.google.gson.JsonSyntaxException
 import com.spoolpainter.app.data.local.SettingsRepository
+import com.spoolpainter.app.data.local.TagStore
 import com.spoolpainter.app.data.local.presets.MaterialPresetSource
 import com.spoolpainter.app.di.AppScope
 import com.spoolpainter.app.di.IoDispatcher
 import com.spoolpainter.app.domain.models.SpoolmanFilament
 import com.spoolpainter.app.domain.models.SpoolmanSpool
+import com.spoolpainter.app.domain.models.SpoolmanTag
 import com.spoolpainter.app.domain.models.SpoolmanVendor
+import com.spoolpainter.app.domain.models.TagConflictBody
 import com.spoolpainter.app.domain.primitives.CardUid
 import com.spoolpainter.app.domain.primitives.ColorHexCodec
 import com.spoolpainter.app.domain.primitives.ExtraCardUidsCodec
+import com.spoolpainter.app.domain.primitives.SpoolTagUids
+import com.spoolpainter.app.domain.primitives.SpoolmanVersion
 import com.spoolpainter.app.domain.usecases.NewFilamentRequest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -55,6 +60,14 @@ open class SpoolmanRepository @Inject constructor(
     private val _spools = MutableStateFlow<List<SpoolmanSpool>>(emptyList())
     open val spools: StateFlow<List<SpoolmanSpool>> = _spools.asStateFlow()
 
+    private val _nativeTagSupport = MutableStateFlow<NativeTagSupport>(NativeTagSupport.Unknown)
+    open val nativeTagSupport: StateFlow<NativeTagSupport> = _nativeTagSupport.asStateFlow()
+
+    // The URL the API client is bound to, set after each bind. Settings checks
+    // the version on each new value (U29: Settings is the only place that asks).
+    private val _boundUrl = MutableStateFlow("")
+    open val boundUrl: StateFlow<String> = _boundUrl.asStateFlow()
+
     @Volatile
     private var cachedApi: SpoolmanApi? = null
 
@@ -72,9 +85,12 @@ open class SpoolmanRepository @Inject constructor(
                 _filaments.value = emptyList()
                 _spools.value = emptyList()
                 _connectivity.value = ConnectivityState.Unknown
+                _nativeTagSupport.value = NativeTagSupport.Unknown
+                _boundUrl.value = url
                 // Auto-register extra-field schemas + populate caches on every
                 // URL bind. The user shouldn't have to tap Test Connection or
                 // Refresh just to use the app — first reachable Spoolman wins.
+                // U29 S12e: card_uids only while Card UIDs is the list in use.
                 if (cachedApi != null) {
                     runCatching { ensureExtraFieldsRegistered() }
                     runCatching { refresh() }
@@ -90,15 +106,86 @@ open class SpoolmanRepository @Inject constructor(
         }
     }
 
-    open suspend fun findSpoolsByCardUid(uid: CardUid): SpoolmanOutcome<List<SpoolmanSpool>> {
+    /**
+     * Asks the server its version and records whether it can hold native
+     * tags. Kept for the session: a failed probe keeps the last answer, a URL
+     * change resets it to Unknown. Only Settings asks (on open and after a URL
+     * save) and the list switch; Reads and Writes trust the picked list.
+     */
+    open suspend fun checkServerVersion(): NativeTagSupport {
+        val api = cachedApi ?: return _nativeTagSupport.value
+        val outcome = performHttp("getInfo") { api.getInfo() }
+        if (outcome is SpoolmanOutcome.Success && cachedApi === api) {
+            val version = outcome.data.version?.trim()?.takeIf { it.isNotEmpty() }
+            _nativeTagSupport.value = if (version != null && SpoolmanVersion.supportsNativeTags(version)) {
+                NativeTagSupport.Supported(version)
+            } else {
+                NativeTagSupport.Unsupported(version)
+            }
+        }
+        return _nativeTagSupport.value
+    }
+
+    /** Whether native tags can be used, asking the server first if this
+     *  session doesn't know yet. Null: still unknown (the version check
+     *  failed). For the list switch only. */
+    private suspend fun nativeTagsUsable(): Boolean? {
+        val support = _nativeTagSupport.value
+            .let { if (it is NativeTagSupport.Unknown) checkServerVersion() else it }
+        return when (support) {
+            is NativeTagSupport.Supported -> true
+            is NativeTagSupport.Unsupported -> false
+            NativeTagSupport.Unknown -> null
+        }
+    }
+
+    /**
+     * The one tag list in use (U29 S12e): the list picked in Settings, with no
+     * version check. Settings only lets native be picked on 0.27+; if the
+     * server is older later on, Spoolman's error shows on the Read or Write.
+     */
+    open fun tagStoreInUse(): TagStore = settings.settings.value.trustedTagStore
+
+    /**
+     * Every spool holding [uid] in the list in use, archived included.
+     * Read-only. A Read shows these; move-on-bind moves the tag off them, so
+     * "Re-pair this tag…" names the same spool a Read would. The other list is
+     * never looked at (S12e). Spoolman native tags: Spoolman's own tag search
+     * (`?tag=`). Card UIDs: the spool list matched on card_uids, an extra field
+     * Spoolman has no search for.
+     */
+    open suspend fun findTagHolders(uid: CardUid): SpoolmanOutcome<List<SpoolmanSpool>> {
         if (uid.hex.isEmpty()) return SpoolmanOutcome.Success(emptyList())
+        val api = cachedApi ?: return urlNotConfigured()
+        return when (tagStoreInUse()) {
+            TagStore.Native -> performHttp("findSpoolsByTag") {
+                api.findSpoolsByTag(tag = uid.hex, allowArchived = true)
+            }.flatMap { spools ->
+                // One tag, one spool: more means the filter was ignored (F4,
+                // Spoolman older than 0.27).
+                if (spools.size > 1) {
+                    SpoolmanOutcome.ParseError(
+                        IllegalStateException(
+                            "Spoolman's tag search returned ${spools.size} spools for one tag. $NATIVE_NEEDS_0_27",
+                        ),
+                    )
+                } else {
+                    // Also a one-spool old server: count a spool only if it
+                    // really lists the tag (older servers list no tags).
+                    SpoolmanOutcome.Success(spools.filter { uid in SpoolTagUids.native(it) })
+                }
+            }
+            TagStore.CardUids -> performHttp("listSpools") {
+                api.listSpools(limit = 1000, offset = 0, allowArchived = true)
+            }.map { all -> all.filter { uid in SpoolTagUids.cardUids(it) } }
+        }
+    }
+
+    /** Every spool, archived included, fresh from the server. */
+    open suspend fun fetchAllSpools(): SpoolmanOutcome<List<SpoolmanSpool>> {
         val api = cachedApi ?: return urlNotConfigured()
         return performHttp("listSpools") {
             api.listSpools(limit = 1000, offset = 0, allowArchived = true)
-        }.map { all ->
-            all.filter { spool ->
-                ExtraCardUidsCodec.decode(spool.extra?.get("card_uids") ?: "").contains(uid)
-            }
         }
     }
 
@@ -141,7 +228,7 @@ open class SpoolmanRepository @Inject constructor(
      * Existing-filament path (Q-U8-12=A). Skips the matcher / no-filament POST.
      *   1. Fresh getFilament (defensive — cache may be stale).
      *   2. If overrides differ from stored → patchFilament (idempotency-skipped if equal).
-     *   3. createSpool (filament_id) — caller appends UID via appendCardUidToSpool.
+     *   3. createSpool (filament_id) — caller links the UID via linkTagToSpool.
      */
     open suspend fun createSpoolForExistingFilament(
         filamentId: Int,
@@ -327,57 +414,147 @@ open class SpoolmanRepository @Inject constructor(
             density == null && diameter == null && weight == null &&
             spool_weight == null && price == null && extra == null
 
-    open suspend fun appendCardUidToSpool(spoolId: Int, uid: CardUid): SpoolmanOutcome<SpoolmanSpool> {
+    /** Links [uid] to [spoolId] in the list in use (U29 S12e: one list only;
+     *  the other is left alone). Idempotent. */
+    open suspend fun linkTagToSpool(spoolId: Int, uid: CardUid): SpoolmanOutcome<SpoolmanSpool> {
+        if (uid.hex.isEmpty()) return invalidArg("uid is empty")
+        return writeTag(spoolId, uid, add = true)
+    }
+
+    /** Takes [uid] off [spoolId] in the list in use. Only used inside a move. */
+    open suspend fun unlinkTagFromSpool(spoolId: Int, uid: CardUid): SpoolmanOutcome<SpoolmanSpool> {
+        if (uid.hex.isEmpty()) return invalidArg("uid is empty")
+        return writeTag(spoolId, uid, add = false)
+    }
+
+    /**
+     * Adds or removes [uid] in the given list, whichever is in use. For the
+     * list switch (D7), which writes the list being switched to and refreshes
+     * once at the end, so this doesn't refresh the caches.
+     */
+    open suspend fun writeTagInStore(
+        store: TagStore,
+        spoolId: Int,
+        uid: CardUid,
+        add: Boolean,
+    ): SpoolmanOutcome<SpoolmanSpool> {
         if (uid.hex.isEmpty()) return invalidArg("uid is empty")
         val api = cachedApi ?: return urlNotConfigured()
-        return executeWithExtraFieldsBootstrap {
-            performHttp("getSpool") { api.getSpool(spoolId) }.flatMap { spool ->
-                val current = ExtraCardUidsCodec.decode(spool.extra?.get("card_uids") ?: "")
-                if (uid in current) {
-                    replaceSpoolInCache(spool)
-                    SpoolmanOutcome.Success(spool)
-                } else {
-                    val newUids = current + uid
-                    val newExtra = (spool.extra ?: emptyMap()) +
-                        ("card_uids" to ExtraCardUidsCodec.encode(newUids))
-                    performHttp("patchSpool") {
-                        api.patchSpool(spoolId, SpoolPatchBody(extra = newExtra))
-                    }.also { o ->
-                        if (o is SpoolmanOutcome.Success) {
-                            replaceSpoolInCache(o.data)
-                            refreshAfterWrite()
-                        }
+        if (store == TagStore.Native) {
+            when (nativeTagsUsable()) {
+                true -> Unit
+                false -> return nativeUnsupported()
+                null -> return versionUnknown()
+            }
+        }
+        return writeOneStore(api, store, spoolId, uid, add, refreshAfter = false)
+    }
+
+    private suspend fun writeTag(spoolId: Int, uid: CardUid, add: Boolean): SpoolmanOutcome<SpoolmanSpool> {
+        val api = cachedApi ?: return urlNotConfigured()
+        return writeOneStore(api, tagStoreInUse(), spoolId, uid, add, refreshAfter = true)
+    }
+
+    private suspend fun writeOneStore(
+        api: SpoolmanApi,
+        store: TagStore,
+        spoolId: Int,
+        uid: CardUid,
+        add: Boolean,
+        refreshAfter: Boolean,
+    ): SpoolmanOutcome<SpoolmanSpool> = when (store) {
+        TagStore.CardUids -> writeCardUids(api, spoolId, uid, add, refreshAfter)
+        TagStore.Native -> writeNativeTag(api, spoolId, uid, add, refreshAfter)
+    }
+
+    private suspend fun writeCardUids(
+        api: SpoolmanApi,
+        spoolId: Int,
+        uid: CardUid,
+        add: Boolean,
+        refreshAfter: Boolean,
+    ): SpoolmanOutcome<SpoolmanSpool> = executeWithExtraFieldsBootstrap(includeCardUids = true) {
+        performHttp("getSpool") { api.getSpool(spoolId) }.flatMap { spool ->
+            val current = SpoolTagUids.cardUids(spool)
+            if ((uid in current) == add) {
+                replaceSpoolInCache(spool)
+                SpoolmanOutcome.Success(spool)
+            } else {
+                val newUids = if (add) current + uid else current.filterNot { it == uid }
+                val newExtra = (spool.extra ?: emptyMap()) +
+                    ("card_uids" to ExtraCardUidsCodec.encode(newUids))
+                performHttp("patchSpool") {
+                    api.patchSpool(spoolId, SpoolPatchBody(extra = newExtra))
+                }.also { o ->
+                    if (o is SpoolmanOutcome.Success) {
+                        replaceSpoolInCache(o.data)
+                        if (refreshAfter) refreshAfterWrite()
                     }
                 }
             }
         }
     }
 
-    open suspend fun removeCardUidFromSpool(spoolId: Int, uid: CardUid): SpoolmanOutcome<SpoolmanSpool> {
-        if (uid.hex.isEmpty()) return invalidArg("uid is empty")
-        val api = cachedApi ?: return urlNotConfigured()
-        return executeWithExtraFieldsBootstrap {
-            performHttp("getSpool") { api.getSpool(spoolId) }.flatMap { spool ->
-                val current = ExtraCardUidsCodec.decode(spool.extra?.get("card_uids") ?: "")
-                if (uid !in current) {
-                    replaceSpoolInCache(spool)
-                    SpoolmanOutcome.Success(spool)
-                } else {
-                    val newUids = current.filterNot { it == uid }
-                    val newExtra = (spool.extra ?: emptyMap()) +
-                        ("card_uids" to ExtraCardUidsCodec.encode(newUids))
-                    performHttp("patchSpool") {
-                        api.patchSpool(spoolId, SpoolPatchBody(extra = newExtra))
-                    }.also { o ->
-                        if (o is SpoolmanOutcome.Success) {
-                            replaceSpoolInCache(o.data)
-                            refreshAfterWrite()
-                        }
+    // Native tags, Spoolman 0.27+ only. Older servers have no tag route (404).
+    private suspend fun writeNativeTag(
+        api: SpoolmanApi,
+        spoolId: Int,
+        uid: CardUid,
+        add: Boolean,
+        refreshAfter: Boolean,
+    ): SpoolmanOutcome<SpoolmanSpool> =
+        performHttp("getSpool") { api.getSpool(spoolId) }.flatMap { spool ->
+            val held = uid in SpoolTagUids.native(spool)
+            if (held == add) {
+                replaceSpoolInCache(spool)
+                return@flatMap SpoolmanOutcome.Success(spool)
+            }
+            val outcome = if (add) {
+                performHttp("linkTag") { api.linkTag(spoolId, TagLinkBody(uid = uid.hex)) }
+                    .map { }
+                    .let(::readableTagConflict)
+                    .let(::readableNoTagRoute)
+            } else {
+                performHttp("unlinkTag", emptyBody = Unit) { api.unlinkTag(spoolId, uid.hex) }
+                    .let { o ->
+                        // 404: the spool doesn't hold it (anymore). Nothing to remove.
+                        if (o is SpoolmanOutcome.HttpError && o.code == 404) SpoolmanOutcome.Success(Unit) else o
                     }
-                }
+            }
+            outcome.map {
+                val others = spool.tags.orEmpty().filter { SpoolTagUids.normalise(it.uid) != uid }
+                val updated = spool.copy(tags = if (add) others + SpoolmanTag(uid = uid.hex) else others)
+                replaceSpoolInCache(updated)
+                if (refreshAfter) refreshAfterWrite()
+                updated
             }
         }
+
+    /** A 409 on link names the holder; say it in words. */
+    private fun readableTagConflict(outcome: SpoolmanOutcome<Unit>): SpoolmanOutcome<Unit> {
+        if (outcome !is SpoolmanOutcome.HttpError || outcome.code != 409) return outcome
+        val body = runCatching { GSON.fromJson(outcome.message, TagConflictBody::class.java) }.getOrNull()
+        val message = when {
+            body?.spool_id != null -> "This tag is on spool #${body.spool_id} in Spoolman native tags."
+            body?.filament_id != null ->
+                "This tag is linked to filament #${body.filament_id} in Spoolman. Unlink it there first."
+            else -> body?.message ?: outcome.message
+        }
+        return SpoolmanOutcome.HttpError(409, message)
     }
+
+    /** A 404 on link: getSpool just found the spool, so the server has no
+     *  tag route, i.e. it's older than 0.27. */
+    private fun readableNoTagRoute(outcome: SpoolmanOutcome<Unit>): SpoolmanOutcome<Unit> =
+        if (outcome is SpoolmanOutcome.HttpError && outcome.code == 404) nativeUnsupported() else outcome
+
+    // ParseError with an IllegalStateException: the UI shows the message as is.
+    private fun nativeUnsupported(): SpoolmanOutcome<Nothing> =
+        SpoolmanOutcome.ParseError(IllegalStateException(NATIVE_NEEDS_0_27))
+
+    // The list switch couldn't check the version (often: Spoolman offline).
+    private fun versionUnknown(): SpoolmanOutcome<Nothing> =
+        SpoolmanOutcome.NetworkError(VersionUnknownException())
 
     // F-6 (v2.0.3): throttled refresh used by app-foreground hook + Read-arm
     // path + pull-to-refresh. Mutex serialises concurrent calls so a stale
@@ -423,7 +600,7 @@ open class SpoolmanRepository @Inject constructor(
         // limit=1000 to defeat Spoolman's default 100-cap (would silently
         // truncate freshly-created entries on instances >100 spools).
         // allow_archived=true so archived spools are present in the cache —
-        // findSpoolsByCardUid + move-on-bind need them for UID lookup. The
+        // the card_uids lookup + move-on-bind need them. The
         // dropdown filters them out at the UI layer.
         val spoolsOutcome = performHttp("listSpools") {
             api.listSpools(limit = 1000, offset = 0, allowArchived = true)
@@ -440,7 +617,7 @@ open class SpoolmanRepository @Inject constructor(
 
     /**
      * Resolves vendor + filament + creates a spool with no `extra.card_uids`.
-     * The caller (use case) records the UID via [appendCardUidToSpool] once it
+     * The caller (use case) records the UID via [linkTagToSpool] once it
      * has the UID — same call shape for tap-first and form-first flows. This
      * keeps spool-creation honest: it never lies about a UID it doesn't yet
      * know about.
@@ -504,14 +681,19 @@ open class SpoolmanRepository @Inject constructor(
     }
 
     /**
-     * Best-effort registration of both extra-field schemas. Each side (spool /
+     * Best-effort registration of the extra-field schemas. Each side (spool /
      * filament) is attempted independently — a failure on one does not block
      * the other. Returns Success if every needed POST landed; otherwise
      * returns the first non-Success outcome but ALL attempts have already run.
+     * U29 S12e: the spool's card_uids field only when [includeCardUids]; by
+     * default, only while Card UIDs is picked, so a Spoolman used with native
+     * tags never gets the field.
      */
-    open suspend fun ensureExtraFieldsRegistered(): SpoolmanOutcome<Unit> {
+    open suspend fun ensureExtraFieldsRegistered(
+        includeCardUids: Boolean = settings.settings.value.trustedTagStore == TagStore.CardUids,
+    ): SpoolmanOutcome<Unit> {
         val api = cachedApi ?: return urlNotConfigured()
-        val spoolResult = registerSpoolCardUids(api)
+        val spoolResult = if (includeCardUids) registerSpoolCardUids(api) else SpoolmanOutcome.Success(Unit)
         val filamentResult = registerFilamentVariant(api)
         return when {
             spoolResult is SpoolmanOutcome.Success && filamentResult is SpoolmanOutcome.Success ->
@@ -523,6 +705,13 @@ open class SpoolmanRepository @Inject constructor(
                 @Suppress("UNCHECKED_CAST") filamentResult as SpoolmanOutcome<Unit>
             }
         }
+    }
+
+    /** Creates Spoolman's card_uids field if it's missing. U29 S12e: before
+     *  switching to Card UIDs, since it isn't made while native tags are in use. */
+    open suspend fun ensureCardUidsField(): SpoolmanOutcome<Unit> {
+        val api = cachedApi ?: return urlNotConfigured()
+        return registerSpoolCardUids(api)
     }
 
     private suspend fun registerSpoolCardUids(api: SpoolmanApi): SpoolmanOutcome<Unit> {
@@ -571,7 +760,11 @@ open class SpoolmanRepository @Inject constructor(
         }
     }
 
+    /** Retries [block] once after registering the extra fields, when Spoolman
+     *  says a field it wrote is unknown. [includeCardUids]: the block writes
+     *  card_uids, so that field must exist whatever list is picked. */
     private suspend inline fun <T> executeWithExtraFieldsBootstrap(
+        includeCardUids: Boolean = settings.settings.value.trustedTagStore == TagStore.CardUids,
         crossinline block: suspend () -> SpoolmanOutcome<T>,
     ): SpoolmanOutcome<T> {
         val first = block()
@@ -579,7 +772,7 @@ open class SpoolmanRepository @Inject constructor(
             first.code == 400 &&
             first.message.contains("Unknown extra field", ignoreCase = true)
         ) {
-            val bootstrap = ensureExtraFieldsRegistered()
+            val bootstrap = ensureExtraFieldsRegistered(includeCardUids)
             if (bootstrap !is SpoolmanOutcome.Success) {
                 @Suppress("UNCHECKED_CAST") return bootstrap as SpoolmanOutcome<T>
             }
@@ -692,8 +885,11 @@ open class SpoolmanRepository @Inject constructor(
         }
     }
 
+    // [emptyBody]: what a success with no body means (Spoolman's 204 on tag
+    // unlink). Null: an empty body is a ParseError, as for every JSON call.
     private suspend inline fun <T> performHttp(
         label: String,
+        emptyBody: T? = null,
         crossinline block: suspend () -> Response<T>,
     ): SpoolmanOutcome<T> = withContext(ioDispatcher) {
         try {
@@ -705,6 +901,10 @@ open class SpoolmanRepository @Inject constructor(
                         ?.takeIf { it.isNotBlank() }
                         ?: response.message().ifBlank { "HTTP ${response.code()}" }
                     httpError(response.code(), message)
+                }
+                response.body() == null && emptyBody != null -> {
+                    _connectivity.value = ConnectivityState.Reachable
+                    SpoolmanOutcome.Success(emptyBody)
                 }
                 response.body() == null ->
                     SpoolmanOutcome.ParseError(IllegalStateException("empty body for $label"))
@@ -791,7 +991,14 @@ open class SpoolmanRepository @Inject constructor(
 
     private companion object {
         val GSON = Gson()
+
+        // Native picked, server older than 0.27 (no fallback since U29 S12e).
+        const val NATIVE_NEEDS_0_27 = "Spoolman native tags need Spoolman 0.27 or newer. Select Card UIDs in Settings."
     }
 }
 
 class UrlNotConfiguredException : IOException("Spoolman URL not configured")
+
+/** U29: Native tags picked, but this session couldn't learn the server's
+ *  version, so it can't tell whether native tags exist there. */
+class VersionUnknownException : IOException("Couldn't check the Spoolman version. Try again.")

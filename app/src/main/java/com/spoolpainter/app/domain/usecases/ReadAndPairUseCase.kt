@@ -51,7 +51,8 @@ class ReadAndPairUseCase @Inject constructor(
         if (success.uid.hex.isEmpty()) {
             return ReadAndPairResult.NfcFailed("zero-length UID, non-NFC-A tag?")
         }
-        val outcome = spoolman.findSpoolsByCardUid(success.uid)
+        // U29 S12e: the list in use only (Card UIDs or Spoolman native tags).
+        val outcome = spoolman.findTagHolders(success.uid)
         return branchOnSpoolman(success.uid, success.classification, outcome)
     }
 

@@ -12,7 +12,8 @@ class MoveOnBindUseCaseImpl @Inject constructor(
 ) : MoveOnBindUseCase {
 
     override suspend fun invoke(uid: CardUid, targetSpoolId: Int): MoveOnBindUseCase.Outcome {
-        val matches = when (val outcome = spoolman.findSpoolsByCardUid(uid)) {
+        // U29 S12e: holders in the list in use only, the same search as a Read.
+        val matches = when (val outcome = spoolman.findTagHolders(uid)) {
             is SpoolmanOutcome.Success -> outcome.data
             else -> return MoveOnBindUseCase.Outcome.Failed(
                 reason = humanReadable(outcome),
@@ -43,7 +44,7 @@ class MoveOnBindUseCaseImpl @Inject constructor(
                     reason = "owning spool has no id",
                     partiallyModifiedSpoolIds = moved.toList(),
                 )
-            when (val rmv = spoolman.removeCardUidFromSpool(sourceId, uid)) {
+            when (val rmv = spoolman.unlinkTagFromSpool(sourceId, uid)) {
                 is SpoolmanOutcome.Success -> moved += sourceId
                 else -> return MoveOnBindUseCase.Outcome.Failed(
                     reason = humanReadable(rmv),
@@ -56,7 +57,7 @@ class MoveOnBindUseCaseImpl @Inject constructor(
         // VendorUidOnlyPairUseCase's new-spool path where the target doesn't
         // exist yet at precheck time.
         if (targetSpoolId >= 0) {
-            when (val apd = spoolman.appendCardUidToSpool(targetSpoolId, uid)) {
+            when (val apd = spoolman.linkTagToSpool(targetSpoolId, uid)) {
                 is SpoolmanOutcome.Success -> Unit
                 else -> return MoveOnBindUseCase.Outcome.Failed(
                     reason = humanReadable(apd),

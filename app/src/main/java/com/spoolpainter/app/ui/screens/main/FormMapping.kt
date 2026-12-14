@@ -1,5 +1,6 @@
 package com.spoolpainter.app.ui.screens.main
 
+import com.spoolpainter.app.data.local.TagStore
 import com.spoolpainter.app.data.local.presets.MaterialPresetSource
 import com.spoolpainter.app.domain.models.Brand
 import com.spoolpainter.app.domain.models.Material
@@ -9,7 +10,7 @@ import com.spoolpainter.app.domain.models.SpoolmanSpool
 import com.spoolpainter.app.domain.models.TempRanges
 import com.spoolpainter.app.domain.primitives.CardUid
 import com.spoolpainter.app.domain.primitives.ColorHexCodec
-import com.spoolpainter.app.domain.primitives.ExtraCardUidsCodec
+import com.spoolpainter.app.domain.primitives.SpoolTagUids
 
 internal object FormMapping {
 
@@ -18,6 +19,7 @@ internal object FormMapping {
         currentUid: CardUid?,
         rawWriteMode: Boolean,
         uidSource: SpoolmanUidSource = SpoolmanUidSource.PreserveCurrent,
+        tagStore: TagStore = TagStore.CardUids,
     ): FormState {
         val materialName = spool.filament.material ?: "Unknown"
         // Fall back to a synthesised Material for custom names that aren't
@@ -29,8 +31,8 @@ internal object FormMapping {
         val tempRanges = deriveSpoolmanTemps(materialData, spool)
         val resolvedUid = when (uidSource) {
             SpoolmanUidSource.PreserveCurrent -> currentUid
-            SpoolmanUidSource.FromCardUidsOrClear ->
-                ExtraCardUidsCodec.decode(spool.extra?.get("card_uids") ?: "").firstOrNull()
+            // U29 S12e: from the tag list in use only.
+            SpoolmanUidSource.FromSpoolTagsOrClear -> SpoolTagUids.inStore(tagStore, spool).firstOrNull()
         }
         // Decision M: spool's own price preferred; filament price is
         // fallback for legacy data without per-spool prices, and matches
@@ -106,8 +108,8 @@ internal object FormMapping {
         /** Read flow + auto-pair after read: keep the UID we just tapped. */
         PreserveCurrent,
 
-        /** Manual dropdown selection: derive the UID from the spool's extra.card_uids (or null). */
-        FromCardUidsOrClear,
+        /** Manual dropdown selection: derive the UID from the spool's first tag in the list in use (or null). */
+        FromSpoolTagsOrClear,
     }
 
     fun fromOpenSpool(
