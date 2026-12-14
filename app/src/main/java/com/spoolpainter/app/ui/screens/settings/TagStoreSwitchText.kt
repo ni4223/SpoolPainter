@@ -57,6 +57,9 @@ object TagStoreSwitchText {
         if (plan.skipped.isNotEmpty()) {
             lines += "${tags(plan.skipped.size)} on more than one spool will be skipped (listed after)."
         }
+        // 2.5.0 (maintainer: "Ship, with a warning"): released U1 firmware
+        // has no native tags setting yet (hidden on develop).
+        if (plan.target == TagStore.Native) lines += NATIVE_PRINTER_WARNING
         lines += "Switch the app first, then the printer (firmware-config → Spoolman Tag Storage)."
         return lines.joinToString("\n\n")
     }
@@ -100,4 +103,7 @@ object TagStoreSwitchText {
     private const val MAX_LISTED = 10
 
     private const val NEEDS_0_27 = "Spoolman native tags need Spoolman 0.27 or newer."
+
+    const val NATIVE_PRINTER_WARNING =
+        "Only switch if your printer uses Spoolman native tags too. Otherwise it won't find tags you pair from now on."
 }

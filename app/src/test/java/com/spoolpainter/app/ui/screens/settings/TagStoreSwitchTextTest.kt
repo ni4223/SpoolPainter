@@ -66,6 +66,17 @@ class TagStoreSwitchTextTest {
         assertEquals(
             "1 tag will be added or moved in Spoolman native tags to match Card UIDs.\n\n" +
                 "1 tag on more than one spool will be skipped (listed after).\n\n" +
+                "Only switch if your printer uses Spoolman native tags too. Otherwise it won't find tags you pair from now on.\n\n" +
+                "Switch the app first, then the printer (firmware-config → Spoolman Tag Storage).",
+            TagStoreSwitchText.confirmBody(plan),
+        )
+    }
+
+    @Test
+    fun `confirm back to Card UIDs has no printer warning`() {
+        val plan = SwitchTagStoreUseCase.Plan(TagStore.CardUids, changes = emptyList(), skipped = emptyList())
+        assertEquals(
+            "Nothing to change: Card UIDs already match Spoolman native tags.\n\n" +
                 "Switch the app first, then the printer (firmware-config → Spoolman Tag Storage).",
             TagStoreSwitchText.confirmBody(plan),
         )
