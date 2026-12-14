@@ -641,7 +641,13 @@ connect and most tests don't. It also carries PR #17's SpoolmanDB picker.
   - Not done (maintainer: "dont know about other test"): the printer round
     on the U1 (.135), and native picked on an old server on the phone (the
     error texts are covered by unit tests only).
-- [ ] **S14** — Docs: release notes, README, What's new, UI-71 state, `aidlc-state.md`.
+- [x] **S14** — Docs: release notes, README, What's new, UI-71 state, `aidlc-state.md`.
+  Done 2026-12-14 for **2.5.0 (120)** (maintainer picked the version and "Ship,
+  with a warning"): `operations/v2.5.0-release-notes.md`, README "What's new in
+  v2.5.0", UI-71 state, and a switch-dialog line when switching to native tags:
+  "Only switch if your printer uses Spoolman native tags too. Otherwise it
+  won't find tags you pair from now on." In-app What's new sheet left alone (it
+  would advertise native tags before the U1 firmware shows its setting).
 - [ ] **S15** — GitHub (approval needed): PR #20 (D3), #19, and #805 so paxx12
   can show the firmware switch.
 

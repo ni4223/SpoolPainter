@@ -3,7 +3,7 @@
 
 Android app for managing 3D printer filament spools via NFC tags. Reads / writes filament metadata in [OpenSpool](https://openspool.io/) format and syncs with a self-hosted [Spoolman](https://github.com/Donkie/Spoolman) inventory.
 
-`v2.4.3` · `applicationId` `com.spoolpainter.app` · `minSdk 29` (Android 10+) · `targetSdk 36`
+`v2.5.0` · `applicationId` `com.spoolpainter.app` · `minSdk 29` (Android 10+) · `targetSdk 36`
 
 ### [Get it on Google Play](https://play.google.com/store/apps/details?id=com.spoolpainter.app)
 
@@ -42,6 +42,15 @@ It is a single-user, sideloadable Android app. No accounts, no cloud, no analyti
 | Type to search the pickers |
 |---|
 | ![Spool picker filtered live by a typed query](screenshots/11-search.png) |
+
+## What's new in v2.5.0
+
+- **Spoolman native tags.** Spoolman 0.27 can link NFC tags to spools itself. In **Settings → Spoolman tag storage**, pick **Card UIDs** (the `card_uids` spool field, as before, and still the default) or **Spoolman native tags**. Read and Write use the one you pick. Switching copies every tag into the new list after one confirm.
+- **Only switch if your printer does too.** The printer has to read the same list, or it won't find tags you pair after the switch. The Snapmaker U1 extended firmware has this setting (firmware-config → Spoolman Tag Storage), but doesn't show it yet, so keep Card UIDs until it does.
+- On Spoolman older than 0.27, Settings shows a short note instead of the choice.
+- **Blank NTAG stickers that were never formatted are treated as blank** instead of being refused as vendor tags (the 2.4.3 known issue).
+
+Thanks to printing-enthusiast: parts of the Spoolman tag code come from their PR #20.
 
 ## What's new in v2.4.3
 
@@ -99,7 +108,7 @@ Thanks to printing-enthusiast for the NFC fixes (#21, #22).
 
 - **Read NFC tags** — tap a tag to read the OpenSpool payload and prefill the form. Tags that are not OpenSpool (vendor or non-NDEF) are surfaced as such, not silently rejected. A vendor-tag chip appears with action-oriented copy ("Pick a spool or fill the form, then tap Save to pair it") instead of an opaque error.
 - **NFC status pills** — a status affordance at the top of the screen surfaces "Reading…" / "Writing…" so you always know what state the tap is in.
-- **Create-and-pair** — fill the form, tap a blank tag; the app creates the filament + spool in Spoolman (with `extra.variant` and `extra.card_uids` populated) and writes the OpenSpool payload to the tag in one motion.
+- **Create-and-pair** — fill the form, tap a blank tag; the app creates the filament + spool in Spoolman (with `extra.variant` set, and the tag ID saved in the list picked under Spoolman tag storage) and writes the OpenSpool payload to the tag in one motion.
 - **Pair another tag** — after the first write, a sheet prompts you to tap a second tag for the same spool. Both UIDs land on the same Spoolman spool, so a printer reading either side of a two-sided spool gets the same answer.
 - **Move-on-bind** — if you tap a tag that's already paired with a different spool, the app asks before moving the binding. Confirming sweeps the UID off the source spool(s) and appends it to the target.
 - **Side modes** — Raw write (write a payload to a blank tag without binding to Spoolman) and Vendor UID-only pair (bind a vendor / non-NDEF tag's UID to a spool without writing a payload).
@@ -112,6 +121,7 @@ Thanks to printing-enthusiast for the NFC fixes (#21, #22).
   - Independent sort orders for the spool dropdown (Material / Brand / ID / Last Used) and the filament picker (Material / Brand / ID), each with Asc/Desc segmented controls
   - Theme toggle (Light / Dark) on the Settings top app bar
   - Currency for the price field — 22-entry dropdown
+  - **Spoolman tag storage** (v2.5) — where Spoolman saves your tag IDs: Card UIDs (default) or Spoolman native tags (Spoolman 0.27+). Pick the same as your printer.
   - **Vendor tag support** (collapsed by default) — list of supported brands with a status glyph; per-brand setup tucked behind a small button on the right of the row
 - **Spoolman gating** — the Spoolman-dependent form sections hide entirely when no URL is configured, and disable (still visible) when the URL is configured but the server is unreachable. The temperature section stays usable in all states because temps live on the tag, not in Spoolman.
 - **Keyboard-aware UI** — snackbar messages slide above the IME keyboard so confirmations and errors aren't hidden mid-edit.

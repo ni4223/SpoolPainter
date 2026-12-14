@@ -2891,7 +2891,7 @@ either way — do not carry the claim forward unverified.
 ## UI-64 — Blank unformatted NTAGs are classified as vendor tags and refused (BUG)
 
 **Unit**: **U35**, 2026-12-12: fix coded, unit-tested (726 green) and committed
-locally on `v2` (not pushed, not released). Device check left open (no
+locally on `v2`; pushed 2026-12-14 (`38344b9`), ships in 2.5.0 (120). Device check left open (no
 unformatted sticker to hand). Code line refs below are from 2026-08-27; current
 ones are in the U35 plan §1.
 **State**: **fixed in code (U35), not released, not checked on a device.** Root
@@ -3470,7 +3470,13 @@ ASA-CF 27.
 
 ## UI-71 — Spoolman 0.27 native tags, with a user-chosen migration (FEATURE)
 
-**State**: **planned 2026-11-22 as U29**, design decided by the maintainer, not
+**State (2026-12-14)**: **built as U29 and shipping in 2.5.0 (120)**: one list
+at a time (Card UIDs default, or Spoolman native tags), the switch copies tags
+into the new list, with a warning to switch only if the printer uses native
+tags too (U1 firmware still hides its setting). Printer round (S13) deferred.
+History below.
+
+**Earlier state**: **planned 2026-11-22 as U29**, design decided by the maintainer, not
 started (planning only, no code yet). Plan:
 `construction/plans/u29-spoolman-native-tags-code-generation-plan.md`.
 **Revised 2026-12-12 (plan §0, §3 D5)**: the printer on `card_uids` (its

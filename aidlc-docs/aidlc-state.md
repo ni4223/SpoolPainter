@@ -1047,8 +1047,12 @@ which replaces "write both", the mismatch box and Match.
   line; the choice shows on 0.27+ or while native tags is picked. 808 tests,
   0 failures; lint baseline; installed.
 - **Committed and pushed 2026-12-14** (maintainer: "ok to push", "ok keep it"):
-  one commit "feat: Spoolman native tags (U29)" with the D3 co-author trailer,
-  pushed to `origin/v2` with `9db7eb6` and `fac54c8`.
+  `76f816d` "feat: Spoolman native tags (U29)" with the D3 co-author trailer,
+  pushed to `origin/v2` with `1509070` (2.4.3 docs) and `38344b9` (U35 fix).
+- **`aidlc-docs/audit.md` is local only** (maintainer: "dont push audit"):
+  `db5ca0c` stopped tracking it and added it to `.gitignore`; the four commits
+  were rebuilt before the push so none adds audit lines. Older copies stay in
+  GitHub history. Keep logging as AI-DLC says; never commit it.
 
 **Open**
 - S13 printer round (U1 at .135 pointed at .180, app first, then printer):
@@ -1058,3 +1062,16 @@ which replaces "write both", the mismatch box and Match.
 - S14 docs (release notes, README, What's new: now "one list, switch copies"),
   S15 GitHub (approval at the time).
 - Earlier queue unchanged: U35 S5, UI-77, U30, UI-53, PR #17.
+
+### 2026-12-14 — v2.5.0 (120) prepared
+
+The maintainer moved the printer round to later and started the release;
+picked 2.5.0 (120) and the "Ship, with a warning" option. U35 + U29 on top of 2.4.3. Switch dialog warns when
+switching to native tags (the U1 firmware's Spoolman Tag Storage setting is
+still `hidden: true` on develop and absent on main). README, release notes
+(`operations/v2.5.0-release-notes.md`, Play text 362 chars), UI-71/UI-64 state.
+809 unit tests, 0 failures; lint 0 errors (baseline). Signed AAB + APK built,
+cert `c7b4dbce…`. **Not yet**: commit, push, tag, GitHub release (each needs
+the maintainer's OK); Play upload is the maintainer's. Open after release: S13
+printer round, U35 device check, S15 GitHub posts.
+
