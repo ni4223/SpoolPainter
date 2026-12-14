@@ -891,3 +891,10 @@ too; maintainer's choice over the recommendation)**. Three edits in
 `MainViewModel`, 6 tests (4 failed before the fix), **720** green, lint unchanged.
 Device check passed (U34 plan S5). Version for the release: **2.4.3 / 119** with
 U31 + U34. "Send" scope (GitHub release or build only) still open.
+
+### 2026-11-29 — v2.4.3 (119) released on GitHub
+
+Built from `a7ea07b` (U31 + U34), signed `c7b4dbce…`. Pushed `v2`, tag `v2.4.3`,
+GitHub release v2.4.3 (Latest) with `app-release.apk` and `app-release.aab`.
+README at 2.4.3. **Play upload is the maintainer's** (Open testing note in
+`operations/v2.4.3-release-notes.md`, 404 chars).
