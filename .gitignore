@@ -110,3 +110,6 @@ lint/tmp/
 *.keystore
 keystore.pwd
 *-keystore.pwd
+
+# AI-DLC audit log: prompts word for word, kept on this Mac only (2026-12-14)
+/aidlc-docs/audit.md
