@@ -1071,7 +1071,10 @@ switching to native tags (the U1 firmware's Spoolman Tag Storage setting is
 still `hidden: true` on develop and absent on main). README, release notes
 (`operations/v2.5.0-release-notes.md`, Play text 362 chars), UI-71/UI-64 state.
 809 unit tests, 0 failures; lint 0 errors (baseline). Signed AAB + APK built,
-cert `c7b4dbce…`. **Not yet**: commit, push, tag, GitHub release (each needs
-the maintainer's OK); Play upload is the maintainer's. Open after release: S13
+cert `c7b4dbce…`. Committed `4bed3c3` (switch warning) and `19c6d52`
+(version + docs), pushed `v2`, tag `v2.5.0`, GitHub release v2.5.0 (Latest)
+with `app-release.apk` and `app-release.aab`; anonymous download checked, sha256
+matches the local builds. **Play upload is the maintainer's** (Open testing
+text in `operations/v2.5.0-release-notes.md`, 362 chars). Open after release: S13
 printer round, U35 device check, S15 GitHub posts.
 
