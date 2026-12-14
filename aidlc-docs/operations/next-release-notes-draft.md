@@ -57,3 +57,13 @@ counts and track split are written at upload time, following
   Write button doesn't turn into Map tag and offer the same move again without
   a tap. The ✕ on the Spool field also forgets a read vendor tag; read it again
   to map it.
+
+## Next version (after 2.4.3): committed locally, not pushed
+
+Not released. Version not decided (next after 2.4.3 / 119).
+
+- **U35 / UI-64 — new blank NFC stickers can be written.** A sticker that has
+  never been formatted (Android lists it as `NdefFormatable`) is no longer
+  refused as a vendor tag. The app shows it as blank and Write formats it and
+  writes the spool, so NFC Tools is no longer needed first. **Not yet checked on
+  a device** (no unformatted sticker to hand); do that before the build.

@@ -209,10 +209,12 @@ class NfcRepositoryVendorParseTest {
     }
 
     @Test
-    fun `Reading a Blank chip never invokes vendor parse`() = runTest {
-        // classify(raw) returns Blank for an Ndef-techList tag — the vendor
-        // gate (baseClassification is Vendor) short-circuits, so parseVendor
-        // never runs. This is the dominant happy-path on NTAG213 chips.
+    fun `Reading a blank NTAG with a Bambu key set stays Blank`() = runTest {
+        // A blank NTAG with no records is Blank in classify(). On a Read the
+        // speculative Ultralight probe still runs (NfcA, no records); the
+        // vendor magic-byte checks reject a real blank, so it stays Blank
+        // (here parseVendor returns null in the JVM). A Bambu key in Settings
+        // must not change that.
         val wrapper = FakeNfcAdapterWrapper()
         wrapper.simulateRead(sampleUid(), records = null)
         val repo = newRepository(
@@ -222,7 +224,6 @@ class NfcRepositoryVendorParseTest {
             ),
         )
         repo.arm(NfcIntent.Read)
-        // makeTag default techList = [Ndef, NdefFormatable] → classifies Blank.
         repo.handleTag(makeTag())
         val state = repo.state.value as NfcResult.Success
         assertEquals(TagClassification.Blank, state.classification)

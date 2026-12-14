@@ -12,18 +12,50 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
+/**
+ * techLists real Android stacks report (U35 / UI-64). AOSP only adds
+ * `MifareUltralight`, and only treats a Type 2 tag as `NdefFormatable`, when
+ * UID byte 0 is 0x04 (NXP); see `NfcTag::isMifareUltralight()` and
+ * `nativeNfcTag_doIsNdefFormatable()`. Fixtures that skip `NfcA` hide
+ * classifier-order bugs, which is how UI-64 got past the suite.
+ */
+internal object TechLists {
+    private const val NFC_A = "android.nfc.tech.NfcA"
+    private const val ULTRALIGHT = "android.nfc.tech.MifareUltralight"
+    private const val CLASSIC = "android.nfc.tech.MifareClassic"
+    private const val NDEF = "android.nfc.tech.Ndef"
+    private const val FORMATABLE = "android.nfc.tech.NdefFormatable"
+
+    /** NXP NTAG21x that already has an NDEF capability container. */
+    val NTAG_FORMATTED = listOf(NFC_A, ULTRALIGHT, NDEF)
+
+    /** NXP NTAG21x that has never been NDEF-formatted. */
+    val NTAG_VIRGIN = listOf(NFC_A, ULTRALIGHT, FORMATABLE)
+
+    /** NXP Ultralight with an unusable capability container: no Ndef, not formatable. */
+    val ULTRALIGHT_NO_NDEF = listOf(NFC_A, ULTRALIGHT)
+
+    /** Non-NXP Type 2 chip where Android found no NDEF (Anycubic, UID 0x53…). */
+    val NON_NXP_T2T = listOf(NFC_A)
+
+    /** Non-NXP Type 2 chip with an NDEF capability container (Elegoo field report). */
+    val NON_NXP_T2T_NDEF = listOf(NFC_A, NDEF)
+
+    /** MIFARE Classic 1K (Bambu / Creality / Snapmaker / QIDI). */
+    val MIFARE_CLASSIC = listOf(NFC_A, CLASSIC, FORMATABLE)
+}
+
 internal object NfcTestSupport {
 
     /**
-     * Builds a relaxed Tag mock with a non-null UID and an NDEF-capable
-     * techList so the post-UI-20 Writing-state pre-block (which classifies
-     * via `tag.techList` directly when records is null) treats it as Blank
-     * rather than Vendor. Tests that need a vendor tag should pass
-     * [techList] = listOf("android.nfc.tech.MifareClassic").
+     * Builds a relaxed Tag mock with a non-null UID and a formatted NXP NTAG
+     * techList ([TechLists.NTAG_FORMATTED]), so the Writing-state pre-block
+     * (which classifies via `tag.techList` directly) treats it as Blank.
+     * Tests that need a vendor tag pass a vendor shape from [TechLists].
      */
     fun makeTag(
         idHex: String = "04a1b2c3d4e580",
-        techList: List<String> = listOf("android.nfc.tech.Ndef", "android.nfc.tech.NdefFormatable"),
+        techList: List<String> = TechLists.NTAG_FORMATTED,
     ): Tag {
         val tag = mockk<Tag>(relaxed = true)
         every { tag.id } returns idHex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()

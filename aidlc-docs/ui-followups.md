@@ -2890,8 +2890,12 @@ either way — do not carry the claim forward unverified.
 
 ## UI-64 — Blank unformatted NTAGs are classified as vendor tags and refused (BUG)
 
-**State**: open, **root cause PROVEN in code 2026-08-27** (not a hypothesis — see
-the probe below). Not yet fixed. Reporter says it is "working for now", which is
+**Unit**: **U35**, 2026-12-12: fix coded, unit-tested (726 green) and committed
+locally on `v2` (not pushed, not released). Device check left open (no
+unformatted sticker to hand). Code line refs below are from 2026-08-27; current
+ones are in the U35 plan §1.
+**State**: **fixed in code (U35), not released, not checked on a device.** Root
+cause PROVEN in code 2026-08-27 (not a hypothesis — see the probe below). Reporter says it is "working for now", which is
 **expected and is not evidence the bug is gone** (see "Why 'it works now' is
 misleading").
 **Found in**: third independent field report of "NFC is hit and miss", 2026-08-27.
@@ -3692,3 +3696,40 @@ declines the move, and probably on the ✕ too. Check the U13 "tap a vendor tag,
 then pick the spool, then Save" flow still works (that flow needs the tag to be
 remembered across the spool pick). Workaround: press **Clear** after declining a
 move.
+
+---
+
+## UI-77 — Elegoo tags are probably read as blank, and Write could overwrite them (BUG, unverified)
+
+**State**: open, **not checked on a real chip**. Logged 2026-12-12 (maintainer:
+"Yes, log UI-77"). Found while checking U35's D1 ([[UI-64]]).
+**Source**: the 3 bundled Elegoo dumps (OpenRFID) plus a code read. No field
+report yet.
+**Severity**: medium if confirmed. Vendor prefill doesn't happen, and a Write
+would replace the chip's filament data.
+
+**What the dumps show**
+- Page 3 has an NDEF capability container (`E1 10 12 00`); page 4 starts a Lock
+  Control TLV, then a valid NDEF message: one URI record,
+  `https://www.elegoo.com`.
+- Elegoo's filament data (the `EE EE EE EE` marker) starts at `0x40` (page 16).
+- Static lock bytes (page 2, bytes 2-3) are `00 00`: the chip isn't locked.
+- UID byte 0 is `0x53` (not NXP), so Android won't add `MifareUltralight`.
+
+**Why the app would miss it**: Android can read that URI message, so
+`raw.records` is not null. `classify()` sees records with no OpenSpool type and
+returns `Blank`. The speculative vendor parse in `handleTag` only runs when
+`records == null`, so the Elegoo parser never gets a look. An OpenSpool write
+starts at page 4 and is long enough to cover page 16.
+
+**Doesn't fit U14c's evidence cleanly**: U14c's Elegoo report showed
+`NfcA, Ndef` with outcome Blank, and the U14c fix assumed `records == null`. The
+read log doesn't record whether records were null, so whether that fix ever
+worked on that chip is unknown.
+
+**To confirm**: an Elegoo spool tag, Read, then Settings → Report a tag issue
+(outcome line), plus the `handleTag` logcat line. **Don't press Write on it.**
+
+**Fix direction, not decided**: also run the speculative Ultralight parse when
+records exist but none is OpenSpool, and/or treat a lone `elegoo.com` URI as an
+Elegoo hint.

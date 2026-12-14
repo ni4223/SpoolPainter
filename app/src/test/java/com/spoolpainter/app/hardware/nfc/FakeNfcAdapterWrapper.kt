@@ -22,7 +22,7 @@ internal open class FakeNfcAdapterWrapper : NfcAdapterWrapper(adapter = null, di
         private set
 
     private val defaultRead: RawTagRead =
-        RawTagRead(uid = CardUid("00"), records = null, techList = listOf("android.nfc.tech.NdefFormatable"))
+        RawTagRead(uid = CardUid("00"), records = null, techList = TechLists.NTAG_VIRGIN)
 
     override fun isAvailable(): Boolean = available
 
@@ -55,10 +55,11 @@ internal open class FakeNfcAdapterWrapper : NfcAdapterWrapper(adapter = null, di
     override suspend fun readRecords(tag: Tag): List<NdefRecordView>? = nextReadback()
 
     fun simulateRead(uid: CardUid, records: List<NdefRecordView>?) {
-        // Tests use this for both blank-formattable and OpenSpool tags.
-        // techList: NdefFormatable so a null records => Blank (formattable),
-        // and a non-null records doesn't depend on techList.
-        nextRead = { RawTagRead(uid, records, listOf("android.nfc.tech.NdefFormatable")) }
+        // Tests use this for both blank and OpenSpool tags. Realistic NXP
+        // NTAG shapes (U35): no records = never-formatted NTAG, records =
+        // formatted NTAG.
+        val techList = if (records == null) TechLists.NTAG_VIRGIN else TechLists.NTAG_FORMATTED
+        nextRead = { RawTagRead(uid, records, techList) }
     }
 
     fun simulateRead(uid: CardUid, records: List<NdefRecordView>?, techList: List<String>) {

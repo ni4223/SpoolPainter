@@ -898,3 +898,38 @@ Built from `a7ea07b` (U31 + U34), signed `c7b4dbce…`. Pushed `v2`, tag `v2.4.3
 GitHub release v2.4.3 (Latest) with `app-release.apk` and `app-release.aab`.
 README at 2.4.3. **Play upload is the maintainer's** (Open testing note in
 `operations/v2.4.3-release-notes.md`, 404 chars).
+
+## Session 2026-12-12 — U35 ([[UI-64]]) closed locally, not pushed
+
+**Maintainer**: "ok, do it but dont push". **Do not push** anything from this
+session until told (includes the earlier local docs commit `9db7eb6`).
+
+- U35 Part 1 plan: `construction/plans/u35-blank-ntag-formattable-code-generation-plan.md`.
+  Cause re-checked on `v2`: still present (`NfcRepository.kt:443-470`).
+- D1 facts (plan §2): Android gives a Type 2 tag `MifareUltralight` / `NdefFormatable`
+  only when UID byte 0 is `0x04` (AOSP). Known Anycubic/Elegoo chips are `0x53`
+  with an NDEF CC, so the reorder doesn't reach them.
+- D1 = A, D2 = yes (2026-12-12). **S1-S4 done**: 726 tests green, lint unchanged,
+  debug APK built. **S5 left open** (maintainer: "leave it"): both stickers tried were already
+  formatted (`Ndef`), so the bug couldn't be shown; regression checks not run. Uncommitted:
+  `NfcRepository.kt`, 4 test files, docs.
+- Side finding, plan §5: Elegoo chips likely read as Blank and are writable (they
+  carry a readable URI record). Fixture bytes + code only. Logged as **UI-77**.
+- GitHub since 2026-11-29: #10 confirmed fixed (close it); #23 new (F-Droid);
+  PR #20 / #17 rebased on `a7ea07b`, mergeable; PR #14 conflicting. PR #20
+  thread: misleading "Hold still and press Read again" when no Bambu key is set;
+  Read button at the top asked for. Neither is logged yet.
+- Play upload of 119: still the maintainer's; status not known here.
+- **S6 done, U35 committed locally** (maintainer: "Close U35 locally"). Tests
+  re-run first: 726, 0 failures. `v2` is now 2 commits ahead of `origin/v2`
+  (`9db7eb6` docs + the U35 commit); **neither pushed**. S5 (virgin-sticker
+  check) stays open; run it before the next release build.
+
+**Open after this session**
+- Push `v2` when the maintainer says so.
+- U35 S5: needs a sticker whose techList shows `NdefFormatable`.
+- Queue: UI-77 (Elegoo, unverified), U30 (PR #14, conflicting), UI-53,
+  U29 (PR #20), PR #17. Not yet logged: PR #20 thread's misleading "Hold still
+  and press Read again" with no Bambu key; Read button at the top.
+- GitHub: close #10 (confirmed fixed); #23 (F-Droid) unanswered; owed replies
+  #11, #19, PR #20.

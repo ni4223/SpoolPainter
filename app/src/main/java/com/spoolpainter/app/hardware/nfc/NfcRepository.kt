@@ -449,22 +449,28 @@ open class NfcRepository internal constructor(
                 // pre-block + Spoolman UID-only pair fires.
                 isMifareClassic ->
                     TagClassification.Vendor("MifareClassic (vendor-encrypted)")
+                // Must come before the Ultralight / NfcA vendor branches
+                // (UI-64): a never-formatted NXP NTAG reports
+                // `NfcA, MifareUltralight, NdefFormatable` and would
+                // otherwise be refused as a vendor tag. AOSP only reports a
+                // Type 2 tag as NdefFormatable when UID byte 0 is 0x04
+                // (NXP); known Anycubic / Elegoo chips are non-NXP and
+                // already carry an NDEF capability container, so they never
+                // reach this branch.
+                isFormattable -> TagClassification.Blank
                 // MifareUltralight chips that don't expose readable NDEF
-                // are vendor tags too (Anycubic / Elegoo / similar). If
-                // Ndef IS exposed and parsed cleanly, the records-readable
-                // branch below already won — so reaching here means we
-                // couldn't read NDEF but the chip might still be vendor.
+                // are vendor candidates. If Ndef IS exposed and parsed
+                // cleanly, the records-readable branch below already won.
                 isMifareUltralight && !isNdef ->
                     TagClassification.Vendor("MifareUltralight (vendor)")
-                // Some Android stacks (observed on moto g stylus 2025)
-                // don't promote a genuine Ultralight chip past NfcA in the
-                // techList. Treat NfcA-only tags as Vendor candidates so
-                // the registry's NfcA-fallback Ultralight reader gets a
-                // chance to parse them.
+                // Android only adds MifareUltralight for NXP chips (UID byte
+                // 0 = 0x04), so non-NXP Type 2 vendor chips (Anycubic, UID
+                // 0x53…) arrive as NfcA only. Treat them as Vendor
+                // candidates so the registry's NfcA-fallback Ultralight
+                // reader gets a chance to parse them.
                 isNfcA && !isNdef ->
                     TagClassification.Vendor("NfcA (vendor)")
                 isNdef -> TagClassification.Blank
-                isFormattable -> TagClassification.Blank
                 else ->
                     TagClassification.Vendor("non-NDEF tag (${raw.techList.joinToString().ifEmpty { "unknown tech" }})")
             }
