@@ -43,6 +43,13 @@ It is a single-user, sideloadable Android app. No accounts, no cloud, no analyti
 |---|
 | ![Spool picker filtered live by a typed query](screenshots/11-search.png) |
 
+## What's new (unreleased)
+
+- **Pick a filament from the filament database.** The Filament picker now has a SpoolmanDB section with the same shared catalogue Spoolman's web UI imports from, so uncommon filaments no longer need to be typed in by hand. The picker's search box does double duty: it filters your inventory as before, and the same query also searches the database (results appear under a "SpoolmanDB" heading, 20 at a time with a Load more row).
+- **Picking an entry prefills the whole form.** Material, brand, colour, variant, temperatures, density, and spool weights fill in from the database entry, ready to tweak before saving. If that entry was already imported once, the app simply selects your existing filament instead of creating a duplicate. A "From SpoolmanDB" chip marks the origin; tapping its X drops the database link but keeps the prefilled values.
+- **Spoolman shows the database origin.** On Save, the filament and its brand are stamped with the database entry's identifier (`external_id`), so Spoolman's web UI highlights them as a database import, just like an import made there.
+- **Needs Spoolman v0.26 or newer.** On older servers the database section shows a short hint ("Database search requires Spoolman v0.26+") and otherwise stays out of the way.
+
 ## What's new in v2.5.0
 
 - **Spoolman native tags.** Spoolman 0.27 can link NFC tags to spools itself. In **Settings → Spoolman tag storage**, pick **Card UIDs** (the `card_uids` spool field, as before, and still the default) or **Spoolman native tags**. Read and Write use the one you pick. Switching copies every tag into the new list after one confirm.
