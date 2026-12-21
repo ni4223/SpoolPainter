@@ -78,6 +78,7 @@ data class SpoolPatchBody(
     val extra: Map<String, String>? = null,
     val remaining_weight: Float? = null,
     val price: Float? = null,
+    val location: String? = null,
     val spool_weight: Float? = null,
 )
 
