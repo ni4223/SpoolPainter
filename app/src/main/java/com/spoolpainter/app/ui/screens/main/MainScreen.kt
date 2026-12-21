@@ -286,6 +286,10 @@ fun MainScreen(
                     }
                     InnerSectionCard(testTag = "main-more-details-card") {
                         MoreDetailsExpander(
+                            // Add the spool location
+                            location = state.form.location,
+                            onLocationChange = viewModel::onLocationChanged,
+
                             expanded = state.form.moreDetailsExpanded,
                             enabled = state.activeFlow == ActiveFlow.Idle,
                             spoolmanConfigured = state.spoolman.urlConfigured,

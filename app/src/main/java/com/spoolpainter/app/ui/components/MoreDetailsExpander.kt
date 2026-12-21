@@ -87,6 +87,9 @@ fun MoreDetailsExpander(
     onFullSpoolWeightChange: (String) -> Unit,
     onDensityChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    // Add spool location
+    location: String?,
+    onLocationChange: (String) -> Unit,
 ) {
     Column(
         modifier = modifier
@@ -119,6 +122,28 @@ fun MoreDetailsExpander(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    // Spool location
+                    if (spoolmanConfigured) {
+                        val spoolmanFieldsEnabled = enabled && spoolmanReachable
+                        OutlinedTextField(
+                            value = location ?: "",
+                            onValueChange = onLocationChange,
+                            enabled = spoolmanFieldsEnabled,
+                            label = { Text("Location") },
+                            placeholder = { Text("Optional") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("more-details-location"),
+                            textStyle = MaterialTheme.typography.bodyLarge,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                            ),
+                            shape = RoundedCornerShape(20.dp),
+                        )
+                        HorizontalDivider()
+                    }
                     SectionLabel("Temperature")
                     TempRows(
                         ranges = tempRanges,

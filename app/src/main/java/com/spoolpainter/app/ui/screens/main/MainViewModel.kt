@@ -681,6 +681,8 @@ class MainViewModel @Inject constructor(
                         prefilledRemainingWeightG = null,
                         prefilledPriceMajor = null,
                         prefilledEmptySpoolWeightG = null,
+                        location = null,
+                        prefilledLocation = null,
                     ),
                     spoolman = current.spoolman.copy(selectedSpoolId = null),
                 )
@@ -786,6 +788,11 @@ class MainViewModel @Inject constructor(
     fun onPriceChanged(s: String) = updateFloatField(s) { form, v -> form.copy(priceMajor = v) }
     fun onFullSpoolWeightChanged(s: String) = updateFloatField(s) { form, v -> form.copy(fullSpoolWeightG = v) }
     fun onDensityChanged(s: String) = updateFloatField(s) { form, v -> form.copy(densityGPerCm3 = v) }
+
+    // Add spool location
+    fun onLocationChanged(s: String) {
+        _state.update { it.copy(form = it.form.copy(location = s.ifBlank { null })) }
+    }
 
     /**
      * U13 (Cluster A) — pick the weight measurement method. Switching the
@@ -1283,6 +1290,7 @@ class MainViewModel @Inject constructor(
                         prefilledRemainingWeightG = current.form.remainingWeightG,
                         prefilledPriceMajor = current.form.priceMajor,
                         prefilledEmptySpoolWeightG = current.form.emptySpoolWeightG,
+                        prefilledLocation = current.form.location,
                     )
                     current.copy(
                         form = updatedForm,

@@ -78,6 +78,10 @@ internal object FormMapping {
             prefilledRemainingWeightG = spool.remaining_weight,
             prefilledPriceMajor = effectivePrice,
             prefilledEmptySpoolWeightG = effectiveSpoolWeight,
+
+            // Display the spool location
+            location = spool.location,
+            prefilledLocation = spool.location,
         )
     }
 

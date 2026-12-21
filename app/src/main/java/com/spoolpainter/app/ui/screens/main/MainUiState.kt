@@ -88,6 +88,10 @@ data class FormState(
     // is set, the ViewModel commits remaining = measuredEntry − emptySpool.
     val weightMethod: WeightMethod = WeightMethod.Measured,
     val measuredEntry: Float? = null,
+
+    // Display the spool location
+    val location: String? = null,
+    val prefilledLocation: String? = null,
 )
 
 /**

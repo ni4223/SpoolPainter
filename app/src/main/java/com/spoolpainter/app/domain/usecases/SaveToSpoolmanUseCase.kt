@@ -91,14 +91,18 @@ open class SaveToSpoolmanUseCase @Inject constructor(
             val emptyPrefilled = snapshot.form.prefilledEmptySpoolWeightG
             val price = snapshot.form.priceMajor
             val pricePrefilled = snapshot.form.prefilledPriceMajor
+            val location = snapshot.form.location
+            val locationPrefilled = snapshot.form.prefilledLocation
             val remDirty = rem != null && rem != remPrefilled
             val emptyDirty = empty != null && empty != emptyPrefilled
             val priceDirty = price != pricePrefilled
-            if (remDirty || emptyDirty || priceDirty) {
+            val locationDirty = location != locationPrefilled
+            if (remDirty || emptyDirty || priceDirty || locationDirty) {
                 val body = SpoolPatchBody(
                     remaining_weight = rem.takeIf { remDirty },
                     spool_weight = empty.takeIf { emptyDirty },
                     price = price.takeIf { priceDirty },
+                    location = location.takeIf { locationDirty },
                 )
                 when (val patch = spoolman.patchSpoolFields(spoolId, body)) {
                     is SpoolmanOutcome.Success -> dirty = true
