@@ -42,7 +42,7 @@ internal object FormMapping {
         // it. A per-spool spool.spool_weight is used only when the filament has
         // no default, so spools whose filament defines an empty weight stay in
         // lockstep with what Spoolman displays.
-        val effectiveSpoolWeight = spool.filament.spool_weight ?: spool.spool_weight
+        val effectiveSpoolWeight = spool.spool_weight ?: spool.filament.spool_weight
         return FormState(
             cardUid = resolvedUid,
             material = materialData,
