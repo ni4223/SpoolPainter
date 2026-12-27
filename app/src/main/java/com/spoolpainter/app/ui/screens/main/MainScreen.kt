@@ -61,7 +61,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -577,21 +576,10 @@ private fun MainLogoHeader(
     canClear: Boolean,
 ) {
     val outline = MaterialTheme.colorScheme.outline
-    val surface = MaterialTheme.colorScheme.surface
-    val tint = remember(colorHex, outline) { parseLogoColor(colorHex) ?: outline }
-    // When the picked filament colour's luminance is too close to the
-    // surface (near-black on dark theme, near-white on light theme), the
-    // tinted logo silhouette would vanish. Render a silver halo behind
-    // it so the spool shape stays visible while the literal filament
-    // colour is preserved on the front face.
-    val haloColor = remember(tint, surface) {
-        val delta = kotlin.math.abs(tint.luminance() - surface.luminance())
-        if (delta < 0.2f) androidx.compose.ui.graphics.Color(0xFFC0C0C0) else null
-    }
+    val filamentColor = remember(colorHex, outline) { parseLogoColor(colorHex) ?: outline }
     Box(modifier = Modifier.fillMaxWidth()) {
         SpoolPainterLogo(
-            color = tint,
-            outlineColor = haloColor,
+            filamentColor = filamentColor,
             modifier = Modifier.fillMaxWidth(),
         )
         // UI-67: clear-all is its own control at TopStart, promoted out of the
