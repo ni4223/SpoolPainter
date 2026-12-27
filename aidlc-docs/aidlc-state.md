@@ -1151,9 +1151,10 @@ both themes; ships in 2.5.1.
 - Issue #25 / PR #26 (empty weight: spool first) and PR #27 (Location field):
   triaged, no unit opened yet.
 
-### 2026-12-26 — v2.5.1 (121) prepared
+### 2026-12-26 — v2.5.1 (121) released on GitHub
 
 Small release on top of 2.5.0: U37 (logo) and U36 (crash fix). 819 unit tests,
 0 failures; lint passed. Signed AAB + APK built with the upload key. Play text
 in `operations/v2.5.1-release-notes.md`. **Play upload is the maintainer's.**
 Not in it: issue #25 (empty weight) and PR #27 (Location).
+Tag `v2.5.1` on `40e89f3`; downloads checked against the local builds.
