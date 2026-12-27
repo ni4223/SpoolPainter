@@ -3,7 +3,7 @@
 
 Android app for managing 3D printer filament spools via NFC tags. Reads / writes filament metadata in [OpenSpool](https://openspool.io/) format and syncs with a self-hosted [Spoolman](https://github.com/Donkie/Spoolman) inventory.
 
-`v2.5.0` · `applicationId` `com.spoolpainter.app` · `minSdk 29` (Android 10+) · `targetSdk 36`
+`v2.5.1` · `applicationId` `com.spoolpainter.app` · `minSdk 29` (Android 10+) · `targetSdk 36`
 
 ### [Get it on Google Play](https://play.google.com/store/apps/details?id=com.spoolpainter.app)
 
@@ -42,6 +42,11 @@ It is a single-user, sideloadable Android app. No accounts, no cloud, no analyti
 | Type to search the pickers |
 |---|
 | ![Spool picker filtered live by a typed query](screenshots/11-search.png) |
+
+## What's new in v2.5.1
+
+- **New logo on the main screen.** A redrawn spool whose filament and NFC waves take the color of the filament you pick, on both the dark and light themes.
+- **Fixed a crash** when a Spoolman server sends a spool without a filament. The app now skips that spool.
 
 ## What's new in v2.5.0
 

@@ -2,6 +2,8 @@
 
 **Unit**: U30 — Vendor tag product codes saved as Spoolman `article_number` (UI-72)
 **Opened**: 2026-11-22 (planning only, Part 1). **Not started.**
+**Dropped 2026-12-14** by the maintainer: no SKU / `article_number` logic; UID
+matching (native tags) or OpenSpool spool IDs instead. See UI-72.
 **Per-unit gate**: FD / NFR-R / NFR-D / Infra-D **SKIP**. The code is an external
 contribution, already written and reviewed. This unit is verify, decide, merge.
 **Source**: GitHub #11 (Anycubic SKU into `article_number`), external **PR #14**

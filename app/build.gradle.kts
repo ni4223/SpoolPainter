@@ -26,8 +26,8 @@ android {
         // GitHub-released, so it is treated as consumed regardless of whether it
         // reached Play. Confirm in Play Console before upload; skipping a code is
         // always safe, reusing one is not.
-        versionCode = 120
-        versionName = "2.5.0"
+        versionCode = 121
+        versionName = "2.5.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

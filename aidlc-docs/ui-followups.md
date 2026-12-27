@@ -1854,6 +1854,12 @@ to 5 slots and pushes `RGB_1..RGB_5` — i.e. that the U1 *does* render it. The 
 against the firmware actually installed on the U1 before spending any more effort
 here, and correct whichever note is mistaken.
 
+**Re-checked 2026-12-14** (firmware source on GitHub, develop and main):
+Moonraker's `components/spoollink.py` reads `multi_color_hexes` (develop line
+594), splits it, and sends `RGB_1..RGB_5` with the colour count, so the trace
+above is right about the firmware. Whether the printer's screen shows more
+than one colour was not checked.
+
 **User-reply drafted** (not yet posted) acknowledging both asks; v1 history
 intentionally left out of the public reply.
 
@@ -3589,7 +3595,15 @@ path that skips the confirmation (PR #20 does).
 
 ## UI-72 — Save vendor tag product codes as Spoolman `article_number` (FEATURE, external PR)
 
-**State**: **planned 2026-11-22 as U30**, not started (planning only, no code
+**State (2026-12-14)**: **dropped**. The maintainer doesn't want extra SKU
+logic: tools should match tags by UID (Spoolman native tags, which the app can
+link for any tag, branded ones included) or read the spool ID off OpenSpool tags.
+Reply posted on #11 2026-12-14 as a discussion (issue left open, PR #14
+untouched): UID matching instead, and the maintainer will work on OpenCubic
+reporting the chip UID for every tag (it now does only for OpenSpool tags
+without a `spool_id`).
+
+**Earlier**: **planned 2026-11-22 as U30**, not started (planning only, no code
 yet). Plan: `construction/plans/u30-vendor-article-number-code-generation-plan.md`.
 **Found in**: GitHub #11 ("Write the Anycubic tag's SKU into Spoolman's
 `article_number`"). Implemented by external **PR #14** (kpaaro), targeting `v2`.
@@ -3750,3 +3764,47 @@ worked on that chip is unknown.
 **Fix direction, not decided**: also run the speculative Ultralight parse when
 records exist but none is OpenSpool, and/or treat a lone `elegoo.com` URI as an
 Elegoo hint.
+
+---
+
+## UI-78 — Crash when the server sends a spool with no filament (BUG, Play crash)
+
+**State**: **fixed 2026-12-15 in U36**
+(`construction/plans/u36-spool-without-filament-code-generation-plan.md`):
+ships in 2.5.1 (121).
+Logged 2026-12-15; skipping such spools was the maintainer's call.
+**Source**: Play Console, build 116 (2.4.1), one user. It is the app's only
+reported crash so far.
+**Severity**: high for that user: the main screen crashes each time it draws
+the Spool picker, so the app can't be used with that server.
+
+**Stack**: `NullPointerException` at `MainScreenKt.spoolPrimaryRow`
+(`MainScreen.kt:1022` on `v2.4.1` = `spool.filament.vendor`) ←
+`SpoolmanDropdown` (`:863`, building the row text) ← `MainScreen` (`:243`).
+
+**Cause (verified by code read)**: a spool in the list had `filament == null`.
+`SpoolmanSpool.filament` is non-null in Kotlin, but Gson fills objects without
+running Kotlin's null checks, so a spool with no `filament` key (or
+`"filament": null`) gets through. Spools only come from the server's reply
+(no local copy). The same code is in 2.5.0 (`MainScreen.kt:1036`), and 42
+other `.filament.` reads in 7 files would crash the same way.
+
+**Where such a spool comes from**: not from real Spoolman. Its API model makes
+`Spool.filament` required (`spoolman/api/v1/models.py`) and its database column
+`filament_id` is not nullable (`spoolman/database/models.py`), both checked
+2026-12-15. Likely a non-Spoolman or modified server, or a proxy in between.
+Unknown for this user.
+
+**Fix (decided)**: skip spools with no filament where Spoolman replies arrive,
+silently (no Settings line). See U36.
+
+## UI-79 — Main-screen logo: messy outlines, colour only on the windings (UI)
+
+**State**: code done 2026-12-26 in U37
+(`construction/plans/u37-glossy-logo-code-generation-plan.md`); checked on the
+phone; ships in 2.5.1 (121).
+
+The old logo was a traced black drawing with one tint over it. The ends and
+NFC waves stayed black, vanished on the dark theme, and needed a grey halo that
+doubled every edge. Now a glossy spool drawn in code: matte ends (black on dark, light grey on light),
+filament and waves in the filament colour, no halo or outline.

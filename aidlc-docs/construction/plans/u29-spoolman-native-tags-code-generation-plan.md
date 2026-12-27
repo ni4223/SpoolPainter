@@ -648,8 +648,12 @@ connect and most tests don't. It also carries PR #17's SpoolmanDB picker.
   "Only switch if your printer uses Spoolman native tags too. Otherwise it
   won't find tags you pair from now on." In-app What's new sheet left alone (it
   would advertise native tags before the U1 firmware shows its setting).
-- [ ] **S15** — GitHub (approval needed): PR #20 (D3), #19, and #805 so paxx12
+- [x] **S15** — GitHub (approval needed): PR #20 (D3), #19, and #805 so paxx12
   can show the firmware switch.
+  **#805 done 2026-12-14**: reply posted (new SpoolPainter row for the apps
+  table, ask to show Spoolman Tag Storage), comment 7691190356. **PR #20 closed
+  and #19 answered and closed (completed) 2026-12-14**, with drafts rewritten for
+  the shipped one-list design. PR #17 stays open.
 
 ## §4a What to take from PR #20 (commit `705b8e6`)
 

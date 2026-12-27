@@ -93,7 +93,7 @@
 - [x] **U22 (Multi-color hex + selected-spool refresh + variant `.`)** — **F1 ON HOLD; F2 + F3 DONE 2026-08-15; install gate PASSED both directions; ships as **v2.3.2 (versionCode 114)**.** Tests **579/579 ✅** (Δ +14 vs 565), `assembleDebug` ✅ 68.66 MB; `assembleRelease` ✅ **7.66 MB** R8 / `bundleRelease` ✅ **8.45 MB AAB** (114 / 2.3.2 verified via aapt2 badging). **Version history for this unit, and the lesson**: first attempt rode 113 / 2.3.1 on the reasoning that 2.3.1 was committed but never released (no git tag, no GitHub Release). **Play Console rejected it — "Version code 113 has already been used."** 113 had been uploaded to Play at some point without ever being tagged or GitHub-released, so the absence of a tag proved nothing. Bumped to **114 / 2.3.2** and rebuilt. **Rule going forward: check Play Console for the highest used versionCode before picking one; git tags are not a record of Play uploads.** U22's fixes still ship together with the CameraX 16 KB page-size work that 2.3.1 carried. Scope set by user 2026-08-15 ("multi color hex, that one bug where we were not refreshinhg when selected, add . on subtype"), then F1 pulled back the same session ("i dont think U1 can support it, lets put this on hold for now"). **F1 = multi-color hex (UI-50 Ask 1) — ON HOLD, not implemented; scoping below retained for whenever it resumes, but resolve the U1-support contradiction flagged in `ui-followups.md` UI-50 first**: Spoolman's native `multi_color_hexes` column (`String(128)`, comma-separated, includes the primary; NOT an extra field so no `ensureExtraFieldsRegistered` work); model as primary `colorHex` + new `FormState.extraColorHexes` capped at 5 total (U1 firmware pads to 5 `RGB_` slots); `ColorHexCodec` grows join/split (and must gain a **comma guard** — `canonicalise("C49449,786BB0")` today returns `"786BB0"`, silently dropping the primary); `sparseDiff` + `PatchFilamentBody.isEmpty()` + `resolveOrCreateFilament`'s (vendor, material, color, variant) identity tuple all need the new field or edits silently no-op / filaments collide; `ColorPicker` needs multi-slot entry + a split swatch at both swatch sites. **F2 = UI-54**: `onPullToRefresh` (`MainViewModel.kt:412-422`) refreshes the cache but never re-projects onto the selected form (a one-time `FormMapping.fromSpoolman` snapshot), compounded by the same-id early return at `MainViewModel.kt:690`; fix must respect the stale-prefill guard. **F3 = UI-50 Ask 2 extension**: one-line allowlist at `FilamentForm.kt:194`. Per-unit gate FD / NFR-R / NFR-D / Infra-D **SKIP**. Baseline **565 / 565 ✅**; test target ~590-600. 7 open questions Q-U22-1..7 (multi-color entry UX; tag `additional_color_hexes`; `multi_color_direction`; whether to fold in UI-55; F2 re-derive trigger; variant allowlist breadth; version). **No device connected — install gate S10 blocked on the phone.** Plan: `aidlc-docs/construction/plans/u22-multicolor-refresh-variant-code-generation-plan.md`.
 - [ ] **U28 (Snapmaker unknown type codes — UI-70)** — PLANNED 2026-11-22, Code Gen Part 1 plan written, awaiting decisions D1-D3 + approval. Per-unit gate FD / NFR-R / NFR-D / Infra-D **SKIP**. Plan: `aidlc-docs/construction/plans/u28-snapmaker-type-codes-code-generation-plan.md`.
 - [ ] **U29 (Spoolman 0.27 native tags + user-chosen migration — UI-71)** — PLANNED 2026-11-22; **revised 2026-12-12, all decisions answered, ready for Part 2** (see the 2026-12-12 session at the end). Per-unit gate FD / NFR-R / NFR-D / Infra-D **SKIP** (design decided in UI-71). Plan: `aidlc-docs/construction/plans/u29-spoolman-native-tags-code-generation-plan.md`.
-- [ ] **U30 (Vendor tag product codes → Spoolman `article_number` — UI-72, external PR #14)** — PLANNED 2026-11-22, plan written, awaiting decisions D1-D3 + approval. Per-unit gate FD / NFR-R / NFR-D / Infra-D **SKIP** (verify + merge an external PR). Plan: `aidlc-docs/construction/plans/u30-vendor-article-number-code-generation-plan.md`.
+- [x] **U30 (Vendor tag product codes → Spoolman `article_number` — UI-72, external PR #14)** — **DROPPED 2026-12-14** (maintainer: UID or OpenSpool spool ID instead). Was: PLANNED 2026-11-22, plan written, awaiting decisions D1-D3 + approval. Per-unit gate FD / NFR-R / NFR-D / Infra-D **SKIP** (verify + merge an external PR). Plan: `aidlc-docs/construction/plans/u30-vendor-article-number-code-generation-plan.md`.
 - [ ] **U31 (NFC flow hardening — UI-73, external PR #15 split + fixed)** — PLANNED 2026-11-22, plan written; first step is asking the contributor to split per layer, rebase onto `v2`, fix the UID loss, and drop Layer 3 (request POSTED 2026-11-22, comment 7085706466). Per-unit gate FD / NFR-R / NFR-D / Infra-D **SKIP**. Plan: `aidlc-docs/construction/plans/u31-nfc-flow-hardening-pr15-code-generation-plan.md`.
 - [ ] **U32 (Weight save — UI-74, GitHub #12 + maintainer report)** — PLANNED 2026-11-22, plan written; B3 decided (raise the spool's `initial_weight`), D1 decided (fill preset temps when the filament has none), D2 decided (vendor empty-spool fallback + prompt, no false "Updated"), awaiting D1b (colour) + approval. Per-unit gate FD / NFR-R / NFR-D / Infra-D **SKIP**. Plan: `aidlc-docs/construction/plans/u32-weight-save-code-generation-plan.md`.
 - [ ] **U33 (Transparent Spoolman colours read as the wrong colour — UI-75, user review)** — PLANNED 2026-11-22, plan written, awaiting D1-D3 + approval. Per-unit gate FD / NFR-R / NFR-D / Infra-D **SKIP**. Plan: `aidlc-docs/construction/plans/u33-transparent-color-code-generation-plan.md`.
@@ -1078,3 +1078,82 @@ matches the local builds. **Play upload is the maintainer's** (Open testing
 text in `operations/v2.5.0-release-notes.md`, 362 chars). Open after release: S13
 printer round, U35 device check, S15 GitHub posts.
 
+### 2026-12-14 — session closed (AI-DLC paused)
+
+Done after the 2.5.0 release: firmware PR #805 reply posted (new SpoolPainter
+row, ask to show Spoolman Tag Storage); PR #20 closed and #19 answered and
+closed (S15 ticked); #11 answered as a discussion (UID matching instead of SKU;
+issue left open, PR #14 left open with no comment); U30 / UI-72 dropped; UI-50
+firmware note re-checked (U1 Moonraker reads `multi_color_hexes`).
+
+**Open, for the next session**
+- ~~Play upload of the 2.5.0 AAB~~: **on Open testing** (maintainer, 2026-12-14).
+- U29 S13 printer round (U1 at .135 pointed at the 0.27 test Spoolman):
+  **blocked** until the firmware shows its Spoolman Tag Storage setting
+  (maintainer, 2026-12-14; asked on firmware PR #805).
+- U35 S5 device check (a never-formatted NTAG sticker).
+- #5: close as not planned or keep open (variant half done; multi-colour on hold).
+- #11 / PR #14: discussion open. The maintainer plans their own OpenCubic PR so
+  the ACE reports the chip UID for every tag (today only OpenSpool tags without
+  a `spool_id`); related OpenCubic #4 and PR #7.
+- Phone `stay_on_while_plugged_in` is 15 from testing; set it back to 0 when
+  the phone is connected.
+- Earlier queue unchanged: UI-77 (0x53 tags), U30 dropped, UI-53, PR #17.
+- These doc edits are **not committed**: `aidlc-state.md`, the U29 and U30
+  plans, `ui-followups.md`. `audit.md` is local only.
+
+
+### 2026-12-14 (later) — paxx12's ask re-checked; S13 unblocked
+
+Re-read paxx12's native tags ask on firmware PR #805 against 2.5.0: ask 1
+(look up, link, unlink) done; ask 2 (pick the store) done as Card UIDs or native,
+no "both" (S12e) and one pick for the app, not per URL; ask 3 (native wins when
+reading both) not needed, the app reads one list. Firmware since: #805 merged
+(SpoolPainter supported from v2.5.0); **#992 merged to develop**: Spoolman Tag
+Storage now shows in firmware-config, native option labelled "(Experimental)".
+Before #992 it was reachable with `?hidden`. No firmware release has it yet.
+
+**Open**
+- S13 printer round is **unblocked**: on .135 (develop with #867) open
+  firmware-config with `?hidden`, or update to a develop build with #992.
+  Maintainer's call.
+- README and release notes say the firmware "doesn't show it yet": true for the
+  stable release, out of date for develop. Update when a firmware release
+  ships #992.
+- After S13: post the result on firmware #805 / #992 (approval at the time).
+
+### 2026-12-15 — U36: Play crash, spool with no filament (UI-78)
+
+Play Console showed the app's only crash: build 116 (2.4.1), one user,
+`NullPointerException` in `spoolPrimaryRow` while the Spool picker built its
+rows. A spool arrived with no filament: Gson skips Kotlin's null checks. Real
+Spoolman always sends a filament (API model and DB column checked), so that
+user's server or proxy was non-standard. 2.5.0 has the same code.
+
+Fix (skipping was the maintainer's call): `performHttp` drops
+spools without a filament from every list reply, silently; a single-spool
+reply without one is a `ParseError`. `SpoolmanSpool.hasFilament()` in
+`SpoolmanModels.kt`. 6 new tests (`SpoolmanRepositorySpoolWithoutFilamentTest`;
+4 fail without the guard). 815 tests, 0 failures; lint passed; debug APK built.
+No device check: real Spoolman can't produce the reply.
+
+**Open**
+- U36 parked for the next release at the maintainer's request (shipped in 2.5.1).
+- Everything under "2026-12-14 (later)" above is still open (S13, U35 S5, etc.).
+
+### 2026-12-26 — U37: glossy logo (UI-79)
+
+Main-screen logo redrawn in code; no halo or outlines. 819 tests, 0 failures;
+lint passed; debug APK built. Checked on the phone on
+both themes; ships in 2.5.1.
+
+**Open**
+- Issue #25 / PR #26 (empty weight: spool first) and PR #27 (Location field):
+  triaged, no unit opened yet.
+
+### 2026-12-26 — v2.5.1 (121) prepared
+
+Small release on top of 2.5.0: U37 (logo) and U36 (crash fix). 819 unit tests,
+0 failures; lint passed. Signed AAB + APK built with the upload key. Play text
+in `operations/v2.5.1-release-notes.md`. **Play upload is the maintainer's.**
+Not in it: issue #25 (empty weight) and PR #27 (Location).
