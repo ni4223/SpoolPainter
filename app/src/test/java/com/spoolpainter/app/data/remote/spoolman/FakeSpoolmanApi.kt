@@ -7,6 +7,7 @@ import com.spoolpainter.app.domain.models.SpoolmanSpool
 import com.spoolpainter.app.domain.models.SpoolmanTag
 import com.spoolpainter.app.domain.models.SpoolmanVendor
 import com.spoolpainter.app.domain.models.TagConflictBody
+import com.spoolpainter.app.domain.models.hasFilament
 import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.Response
 
@@ -343,6 +344,8 @@ class FakeSpoolmanApi : SpoolmanApi {
         uid.replace(Regex("[\\s:_.\\-]"), "").uppercase().removePrefix("0X")
 
     private fun SpoolmanSpool.withNativeTags(): SpoolmanSpool {
+        // UI-78 tests: copy() would throw on a Gson-built spool with no filament.
+        if (!hasFilament()) return this
         if (!nativeTagsInPayload) return copy(tags = null)
         val held = spoolTags.filterValues { it == id }.keys.map { SpoolmanTag(uid = it) }
         return copy(tags = held)

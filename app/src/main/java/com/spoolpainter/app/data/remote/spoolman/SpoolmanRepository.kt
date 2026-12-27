@@ -13,6 +13,7 @@ import com.spoolpainter.app.domain.models.SpoolmanSpool
 import com.spoolpainter.app.domain.models.SpoolmanTag
 import com.spoolpainter.app.domain.models.SpoolmanVendor
 import com.spoolpainter.app.domain.models.TagConflictBody
+import com.spoolpainter.app.domain.models.hasFilament
 import com.spoolpainter.app.domain.primitives.CardUid
 import com.spoolpainter.app.domain.primitives.ColorHexCodec
 import com.spoolpainter.app.domain.primitives.ExtraCardUidsCodec
@@ -910,7 +911,7 @@ open class SpoolmanRepository @Inject constructor(
                     SpoolmanOutcome.ParseError(IllegalStateException("empty body for $label"))
                 else -> {
                     _connectivity.value = ConnectivityState.Reachable
-                    SpoolmanOutcome.Success(response.body()!!)
+                    skipSpoolsWithoutFilament(label, response.body()!!)
                 }
             }
         } catch (e: CancellationException) {
@@ -942,6 +943,23 @@ open class SpoolmanRepository @Inject constructor(
     private fun invalidArg(reason: String): SpoolmanOutcome<Nothing> {
         return SpoolmanOutcome.NetworkError(IllegalArgumentException(reason))
     }
+
+    /**
+     * UI-78: a spool without a filament crashes every screen that reads
+     * `spool.filament` (Play crash, 2.4.1). Every spool reply passes here:
+     * lists drop such spools, a single one is a [SpoolmanOutcome.ParseError].
+     */
+    private fun <T> skipSpoolsWithoutFilament(label: String, body: T): SpoolmanOutcome<T> =
+        when {
+            body is SpoolmanSpool && !body.hasFilament() -> SpoolmanOutcome.ParseError(
+                IllegalStateException("Spoolman sent spool #${body.id ?: "?"} without a filament ($label)"),
+            )
+            body is List<*> && body.any { it is SpoolmanSpool && !it.hasFilament() } -> {
+                @Suppress("UNCHECKED_CAST")
+                SpoolmanOutcome.Success(body.filterNot { it is SpoolmanSpool && !it.hasFilament() } as T)
+            }
+            else -> SpoolmanOutcome.Success(body)
+        }
 
     private fun replaceSpoolInCache(spool: SpoolmanSpool) {
         val id = spool.id ?: return

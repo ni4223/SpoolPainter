@@ -27,6 +27,15 @@ data class SpoolmanSpool(
     val tags: List<SpoolmanTag>? = null,
 )
 
+/**
+ * UI-78: Gson fills objects without Kotlin's null checks, so a reply spool
+ * with no `filament` arrives with [SpoolmanSpool.filament] null despite the
+ * non-null type. Real Spoolman always sends one (api/v1/models.py: required).
+ * The cast keeps the null check from being treated as always true.
+ */
+@Suppress("USELESS_CAST")
+fun SpoolmanSpool.hasFilament(): Boolean = (filament as SpoolmanFilament?) != null
+
 /** A native tag on a spool (Spoolman 0.27+). The server stores [uid]
  *  normalised: uppercase hex, separators stripped. */
 data class SpoolmanTag(
