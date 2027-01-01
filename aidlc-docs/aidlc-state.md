@@ -1158,3 +1158,15 @@ Small release on top of 2.5.0: U37 (logo) and U36 (crash fix). 819 unit tests,
 in `operations/v2.5.1-release-notes.md`. **Play upload is the maintainer's.**
 Not in it: issue #25 (empty weight) and PR #27 (Location).
 Tag `v2.5.1` on `40e89f3`; downloads checked against the local builds.
+
+### 2026-12-30 — U38: empty weight, spool first (UI-80, issue #25)
+
+Issue #25 confirmed; PR #26 has the right fix but targets `main`, conflicts
+with `v2` and fails two tests, so it was rebuilt on `v2`. The form now takes
+the spool's own empty weight, then the filament's, then the vendor's (reverses
+UI-40). 821 tests, 0 failures; lint and independent review passed; checked on the
+phone 2027-01-01.
+
+**Open**
+- U38 ships in the next release; close #25 then.
+- PR #27 (Location field): no unit yet.

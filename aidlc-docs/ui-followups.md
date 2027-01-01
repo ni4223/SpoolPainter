@@ -1357,7 +1357,7 @@ branch (input filtering unchanged).
 
 ## UI-40 — Empty-spool weight didn't match Spoolman (filament default vs per-spool)
 
-**State**: fixed (2026-06-20)
+**State**: fixed (2026-06-20); **reversed 2026-12-30 by U38 (UI-80)**
 **Found in**: field report on v2.1.3 (spool #71 screenshot), 2026-06-20
 **Routing**: bugfix unit (rides UI-38), v2.1.4
 
@@ -3808,3 +3808,15 @@ The old logo was a traced black drawing with one tint over it. The ends and
 NFC waves stayed black, vanished on the dark theme, and needed a grey halo that
 doubled every edge. Now a glossy spool drawn in code: matte ends (black on dark, light grey on light),
 filament and waves in the filament colour, no halo or outline.
+
+## UI-80 — Empty spool weight shows the filament's default, not the spool's own (BUG)
+
+**State**: code done 2026-12-30 in U38
+(`construction/plans/u38-empty-weight-spool-first-code-generation-plan.md`);
+checked on the phone 2027-01-01; not released.
+**Source**: GitHub issue #25 and PR #26 (lodged78).
+**Severity**: medium: Measured saves a wrong remaining weight for any spool
+whose empty weight differs from its filament's.
+
+**Cause**: the order chosen in UI-40, which matched a Spoolman edit-page bug
+fixed in Spoolman 0.23.0. **Fix**: spool, then filament, then vendor.

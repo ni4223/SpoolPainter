@@ -201,7 +201,7 @@ class FormMappingTest {
         assertEquals(300f, FormMapping.fromSpoolman(spool, uid, rawWriteMode = false).usedWeightG)
     }
 
-    // U32 B2 (D2): empty-spool weight falls back filament → spool → vendor.
+    // U32 B2 (D2), U38: empty-spool weight falls back spool → filament → vendor.
     @Test
     fun `fromSpoolman empty spool weight falls back to the vendor`() {
         val vendor = SpoolmanVendor(id = 1, name = "Polymaker", empty_spool_weight = 180f)
@@ -212,17 +212,17 @@ class FormMappingTest {
     }
 
     @Test
-    fun `fromSpoolman empty spool weight prefers filament then spool over vendor`() {
+    fun `fromSpoolman empty spool weight prefers spool then filament over vendor`() {
         val vendor = SpoolmanVendor(id = 1, name = "Polymaker", empty_spool_weight = 180f)
         val f = SpoolmanFilament(id = 10, material = "PLA", vendor = vendor)
         assertEquals(
-            150f,
+            160f,
             FormMapping.fromSpoolman(SpoolmanSpool(id = 1, filament = f.copy(spool_weight = 150f), spool_weight = 160f), uid, false)
                 .emptySpoolWeightG,
         )
         assertEquals(
-            160f,
-            FormMapping.fromSpoolman(SpoolmanSpool(id = 1, filament = f, spool_weight = 160f), uid, false).emptySpoolWeightG,
+            150f,
+            FormMapping.fromSpoolman(SpoolmanSpool(id = 1, filament = f.copy(spool_weight = 150f)), uid, false).emptySpoolWeightG,
         )
     }
 
@@ -249,10 +249,9 @@ class FormMappingTest {
     }
 
     @Test
-    fun `fromSpoolman empty-spool weight prefers filament default over per-spool override`() {
-        // Matches Spoolman's edit UI, which shows filament.spool_weight in its
-        // Empty Weight field and computes Measured from it. The per-spool
-        // override is used only when the filament has no default.
+    fun `fromSpoolman empty-spool weight prefers per-spool override over filament default`() {
+        // U38 (issue #25): reverses UI-40, which matched a Spoolman edit-page
+        // bug fixed in 0.23.0.
         val spool = SpoolmanSpool(
             id = 71,
             remaining_weight = 823.56f,
@@ -260,8 +259,19 @@ class FormMappingTest {
             filament = SpoolmanFilament(id = 64, material = "PLA", spool_weight = 193f),
         )
         val form = FormMapping.fromSpoolman(spool, uid, rawWriteMode = false)
-        assertEquals(193f, form.emptySpoolWeightG)
-        assertEquals(193f, form.prefilledEmptySpoolWeightG)
+        assertEquals(172f, form.emptySpoolWeightG)
+        assertEquals(172f, form.prefilledEmptySpoolWeightG)
+    }
+
+    @Test
+    fun `fromSpoolman keeps a per-spool empty weight of zero`() {
+        // A refill with no spool: 0 is a real value, not "unset".
+        val spool = SpoolmanSpool(
+            id = 1,
+            spool_weight = 0f,
+            filament = SpoolmanFilament(id = 10, material = "PLA", spool_weight = 193f),
+        )
+        assertEquals(0f, FormMapping.fromSpoolman(spool, uid, rawWriteMode = false).emptySpoolWeightG)
     }
 
     @Test

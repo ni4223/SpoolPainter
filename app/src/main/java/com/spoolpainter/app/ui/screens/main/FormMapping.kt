@@ -38,15 +38,10 @@ internal object FormMapping {
         // fallback for legacy data without per-spool prices, and matches
         // Spoolman's COALESCE(spool.price, filament.price) sort behaviour.
         val effectivePrice = spool.price ?: spool.filament.price
-        // Empty-spool weight: prefer the filament default so the form matches
-        // Spoolman's own edit UI, which shows filament.spool_weight in its
-        // "Empty Weight" field and computes Measured (remaining + empty) from
-        // it. A per-spool spool.spool_weight is used only when the filament has
-        // no default, so spools whose filament defines an empty weight stay in
-        // lockstep with what Spoolman displays.
-        // U32 B2 (D2): the vendor's empty-spool weight is the last fallback,
-        // so Measured works for spools whose filament and spool both lack one.
-        val effectiveSpoolWeight = spool.filament.spool_weight ?: spool.spool_weight
+        // Empty-spool weight: the spool's own value, then the filament default,
+        // then the vendor's. Same order as Spoolman 0.27.1's measure()
+        // (U32 B2, U38, issue #25).
+        val effectiveSpoolWeight = spool.spool_weight ?: spool.filament.spool_weight
             ?: spool.filament.vendor?.empty_spool_weight
         return FormState(
             cardUid = resolvedUid,

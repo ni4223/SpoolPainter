@@ -9,6 +9,7 @@ import com.spoolpainter.app.domain.models.SpoolmanFilament
 import com.spoolpainter.app.domain.models.SpoolmanSpool
 import com.spoolpainter.app.domain.models.TempRanges
 import com.spoolpainter.app.support.FakeSpoolmanRepository
+import com.spoolpainter.app.ui.screens.main.FormMapping
 import com.spoolpainter.app.ui.screens.main.FormState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
@@ -108,6 +109,22 @@ class SaveToSpoolmanUseCaseTest {
         assertTrue("got $result", result is SaveToSpoolmanResult.Success.Saved)
         assertEquals(1, spoolman.patchSpoolFieldsCalls)
         assertEquals(600f, spoolman.lastPatchSpoolFields?.second?.remaining_weight)
+    }
+
+    // U38 (issue #25): the prefill is the spool's own empty weight, so an
+    // untouched Save keeps it and the filament's default can be set on purpose.
+    @Test
+    fun `empty weight is sent only when it differs from the spool's own`() = runTest {
+        spoolman.nextPatchSpoolFieldsResult = SpoolmanOutcome.Success(sampleSpool)
+        val spool = sampleSpool.copy(id = 42, spool_weight = 172f, filament = sampleSpool.filament.copy(spool_weight = 193f))
+        val form = FormMapping.fromSpoolman(spool, currentUid = null, rawWriteMode = false)
+
+        useCase.invoke(input(form))
+        assertEquals(0, spoolman.patchSpoolFieldsCalls)
+
+        useCase.invoke(input(form.copy(emptySpoolWeightG = 193f)))
+        assertEquals(1, spoolman.patchSpoolFieldsCalls)
+        assertEquals(193f, spoolman.lastPatchSpoolFields?.second?.spool_weight)
     }
 
     // U32 B3: Spoolman caps remaining at the spool's initial_weight.
