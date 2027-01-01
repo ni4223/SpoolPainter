@@ -3813,7 +3813,7 @@ filament and waves in the filament colour, no halo or outline.
 
 **State**: code done 2026-12-30 in U38
 (`construction/plans/u38-empty-weight-spool-first-code-generation-plan.md`);
-checked on the phone 2027-01-01; not released.
+checked on the phone 2027-01-01; ships in 2.5.2 (122).
 **Source**: GitHub issue #25 and PR #26 (lodged78).
 **Severity**: medium: Measured saves a wrong remaining weight for any spool
 whose empty weight differs from its filament's.

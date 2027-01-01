@@ -1168,5 +1168,16 @@ UI-40). 821 tests, 0 failures; lint and independent review passed; checked on th
 phone 2027-01-01.
 
 **Open**
-- U38 ships in the next release; close #25 then.
-- PR #27 (Location field): no unit yet.
+- U38 ships in 2.5.2 (122); close #25 when it is out.
+- PR #27 (Location field), evaluated 2027-01-01, no unit yet: works for changing
+  a location on an existing spool, but clearing one isn't sent, a new spool
+  drops it, and it conflicts with `v2`. Maintainer's rule: an empty field
+  is not sent and not saved (as Empty spool does today), so Location follows it.
+  Price is left as is.
+
+### 2027-01-01 — v2.5.2 (122) prepared
+
+U38 (empty weight) on top of 2.5.1. 821 unit tests, 0 failures; lint passed.
+Signed AAB + APK built with the upload key. Play text in
+`operations/v2.5.2-release-notes.md`. **Play upload is the maintainer's** (Open
+testing). Not in it: PR #27 (Location).
