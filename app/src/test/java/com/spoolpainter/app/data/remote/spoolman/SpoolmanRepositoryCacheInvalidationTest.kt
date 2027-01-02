@@ -40,6 +40,16 @@ class SpoolmanRepositoryCacheInvalidationTest {
         )
     }
 
+    // U40 D4: the Spool picker hides archived spools, so the cache must know.
+    @Test
+    fun `archiving marks the spool archived in spools cache`() = runTest {
+        val h = SpoolmanRepositoryHarness(tempFolder)
+        h.fakeApi.spoolList += SpoolmanSpool(id = 1, filament = SpoolmanFilament(id = 1, material = "PLA"))
+        h.repository.refresh()
+        h.repository.patchSpoolFields(1, SpoolPatchBody(archived = true))
+        assertTrue(h.repository.spools.value.single().archived)
+    }
+
     @Test
     fun `successful POST prepends new vendor in vendors cache`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)

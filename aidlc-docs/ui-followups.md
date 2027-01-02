@@ -516,7 +516,11 @@ quotes that ruled them out.
 
 ## UI-15 — Archive a spool from the app (post-v2.0 release)
 
-**State**: open (deferred — post-v2.0 release, NOT v2.0 scope)
+**State (2027-01-01)**: coded as U40, spools only, ships in 2.6.0 (123)
+(`construction/plans/u40-archive-spool-code-generation-plan.md`); a real archive is
+still to be checked on a test spool.
+
+**Earlier**: open (deferred — post-v2.0 release, NOT v2.0 scope)
 **Found in**: U9b scope-adjust round, 2026-05-29
 **Routing**: post-v2.0 — bundled with UI-14 in a single "edit a paired
 spool" design pass. User direction "add editing for something later after
@@ -1183,7 +1187,11 @@ was already covered in `MainViewModelTwoTagTest`; the bug was UI projection.
 
 ## UI-36 — Archive a spool / filament from the app
 
-**State**: open
+**State (2027-01-01)**: coded as U40, spools only, ships in 2.6.0 (123)
+(`construction/plans/u40-archive-spool-code-generation-plan.md`); a real archive is
+still to be checked on a test spool.
+
+**Earlier**: open
 **Found in**: U13 close-out conversation, 2026-06-07
 **Routing**: v2.1+ (not blocking U13).
 
@@ -3820,3 +3828,13 @@ whose empty weight differs from its filament's.
 
 **Cause**: the order chosen in UI-40, which matched a Spoolman edit-page bug
 fixed in Spoolman 0.23.0. **Fix**: spool, then filament, then vendor.
+
+## UI-81 — Show and set a spool's location (FEATURE, external PR)
+
+**State**: coded 2027-01-01 as U39, ships in 2.6.0 (123)
+(`construction/plans/u39-spool-location-code-generation-plan.md`); a real save is
+still to be checked on a test spool.
+**Source**: PR #27 (lodged78): one dry box per spool, found by its Spoolman
+location.
+**Direction**: a picker like Brand in Filament metadata: existing locations plus
+Other for a new name. An empty field is not sent.

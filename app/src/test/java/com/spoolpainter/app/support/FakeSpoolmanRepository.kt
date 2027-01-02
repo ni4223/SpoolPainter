@@ -297,17 +297,22 @@ class FakeSpoolmanRepository(
         private set
     var nextPatchSpoolFieldsResult: SpoolmanOutcome<SpoolmanSpool>? = null
 
+    /** Set to hold each spool PATCH until completed. */
+    var patchSpoolFieldsGate: CompletableDeferred<Unit>? = null
+
     override suspend fun patchSpoolFields(
         spoolId: Int,
         body: SpoolPatchBody,
     ): SpoolmanOutcome<SpoolmanSpool> {
         patchSpoolFieldsCalls++
         lastPatchSpoolFields = spoolId to body
+        patchSpoolFieldsGate?.await()
         return nextPatchSpoolFieldsResult
             ?: SpoolmanOutcome.Success(
                 SpoolmanSpool(
                     id = spoolId,
                     filament = SpoolmanFilament(id = 0, vendor = null, color_hex = "FFFFFF", material = null),
+                    archived = body.archived ?: false,
                 ),
             )
     }

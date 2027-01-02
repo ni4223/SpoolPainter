@@ -54,6 +54,17 @@ class SpoolmanRepositoryCreateChainTest {
             assertNull(createdSpool.lot_nr)
         }
 
+    // U39 D5.
+    @Test
+    fun `createSpoolForNewFilament sends the location with the new spool`() = runTest {
+        val h = SpoolmanRepositoryHarness(tempFolder)
+        preregisterExtras(h.fakeApi)
+        h.repository.createSpoolForNewFilament(
+            req().copy(expanderOverrides = ExpanderOverrides(spoolLocation = "Shelf A")),
+        )
+        assertEquals("Shelf A", h.fakeApi.spoolList.single().location)
+    }
+
     @Test
     fun `createSpoolForNewFilament omitsExtraVariant whenVariantNullOrBlank`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)

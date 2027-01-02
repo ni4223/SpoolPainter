@@ -245,6 +245,7 @@ open class SpoolmanRepository @Inject constructor(
                     filament,
                     spoolPrice = expanderOverrides.spoolPrice,
                     spoolWeight = expanderOverrides.spoolWeightForSpool,
+                    location = expanderOverrides.spoolLocation,
                 )
             }
             .also { outcome ->
@@ -658,6 +659,7 @@ open class SpoolmanRepository @Inject constructor(
                             resolvedFilament.value,
                             spoolPrice = req.expanderOverrides.spoolPrice,
                             spoolWeight = req.expanderOverrides.spoolWeightForSpool,
+                            location = req.expanderOverrides.spoolLocation,
                         ).map { spool ->
                             NewSpoolBundle(
                                 spool = spool,
@@ -873,6 +875,7 @@ open class SpoolmanRepository @Inject constructor(
         filament: SpoolmanFilament,
         spoolPrice: Float? = null,
         spoolWeight: Float? = null,
+        location: String? = null,
     ): SpoolmanOutcome<SpoolmanSpool> {
         return performHttp("createSpool") {
             api.createSpool(
@@ -880,6 +883,7 @@ open class SpoolmanRepository @Inject constructor(
                     filament_id = filament.id,
                     price = spoolPrice,
                     spool_weight = spoolWeight,
+                    location = location,
                     extra = null,
                 ),
             )

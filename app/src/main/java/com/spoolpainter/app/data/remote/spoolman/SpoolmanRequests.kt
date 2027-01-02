@@ -61,6 +61,8 @@ data class ExpanderOverrides(
     val spoolWeightForSpool: Float? = null,
     val price: Float? = null,
     val spoolPrice: Float? = null,
+    /** U39: new spools only; an existing spool's location goes in [SpoolPatchBody]. */
+    val spoolLocation: String? = null,
     val variant: String? = null,
     /** v2.1 — filament-record edits unlocked on existing-spool path. Color +
      *  temps PATCH the filament alongside variant. sparseDiff in
@@ -79,6 +81,7 @@ data class CreateSpoolRequest(
     val filament_id: Int,
     val price: Float? = null,
     val spool_weight: Float? = null,
+    val location: String? = null,
     val extra: Map<String, String>? = null,
 )
 
@@ -91,6 +94,8 @@ data class SpoolPatchBody(
     val remaining_weight: Float? = null,
     val price: Float? = null,
     val spool_weight: Float? = null,
+    val location: String? = null,
+    val archived: Boolean? = null,
 )
 
 data class ExtraFieldDef(

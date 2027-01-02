@@ -51,3 +51,8 @@ Open a spool, tap the X on Spool, then Save as a new spool: the new spool gets
 the old spool's own empty weight (before U38: the filament's default). The X
 keeps the form on purpose, and price already carries over the same way. The
 value shows in More details. Left as is unless the maintainer wants it reset.
+
+Second case, found in the 2.5.2 review: open a spool, tap the X on **Filament**,
+change the colour, Save. The new filament's **default** becomes that spool's own
+empty weight, and later spools copy it. Not a reason to hold 2.5.2; fix proposed
+in U39 (D12).

@@ -73,6 +73,7 @@ import com.spoolpainter.app.data.local.SpoolSortKey
 import com.spoolpainter.app.domain.models.SpoolmanSpool
 import com.spoolpainter.app.domain.primitives.NfcResult
 import com.spoolpainter.app.ui.common.UiEffect
+import com.spoolpainter.app.ui.components.ArchiveSpoolDialog
 import com.spoolpainter.app.ui.components.FilamentForm
 import com.spoolpainter.app.ui.components.FormChange
 import com.spoolpainter.app.ui.components.MoreDetailsExpander
@@ -105,6 +106,11 @@ fun MainScreen(
     val suggestedFilamentIds by viewModel.suggestedFilamentIds.collectAsStateWithLifecycle()
     val materials by viewModel.materials.collectAsStateWithLifecycle()
     val brands by viewModel.brands.collectAsStateWithLifecycle()
+    val locations by viewModel.locations.collectAsStateWithLifecycle()
+    val saveInFlight by viewModel.saveInFlight.collectAsStateWithLifecycle()
+    // Locked during a Save too: an edit made then could be lost or mixed up.
+    val formEnabled = state.activeFlow == ActiveFlow.Idle && !saveInFlight
+    val archiveConfirm by viewModel.archiveConfirm.collectAsStateWithLifecycle()
     val isSpoolmanRefreshing by viewModel.isSpoolmanRefreshing.collectAsStateWithLifecycle()
     val repairConfirmState by repairConfirmViewModel.uiState.collectAsStateWithLifecycle()
     val pairAnotherState by remember(state.activeFlow) {
@@ -206,6 +212,13 @@ fun MainScreen(
                 onPairAnotherAccept = viewModel::onPairAnotherTagAccepted,
                 onPairAnotherDismiss = viewModel::onPairAnotherTagDismissed,
             )
+            archiveConfirm?.let { box ->
+                ArchiveSpoolDialog(
+                    inFlight = box.inFlight,
+                    onConfirm = viewModel::onArchiveConfirmed,
+                    onDismiss = viewModel::onArchiveDismissed,
+                )
+            }
             val parsedVendor = (state.nfc as? com.spoolpainter.app.domain.primitives.NfcResult.Success)
                 ?.classification
                 ?.let { it as? com.spoolpainter.app.domain.primitives.TagClassification.Vendor }
@@ -245,7 +258,7 @@ fun MainScreen(
                                 sortKey = state.spoolSortKey,
                                 sortDirection = state.spoolSortDirection,
                                 selectedId = state.spoolman.selectedSpoolId,
-                                enabled = state.activeFlow == ActiveFlow.Idle && state.spoolman.reachable,
+                                enabled = formEnabled && state.spoolman.reachable,
                                 onSelect = viewModel::onSpoolSelected,
                                 selectedFilamentId = state.form.selectedFilamentId,
                                 scanSuggestedSpoolIds = state.scanSuggestedSpoolIds,
@@ -257,7 +270,7 @@ fun MainScreen(
                             state = state.form,
                             customMaterial = customMaterial,
                             customBrand = customBrand,
-                            enabled = state.activeFlow == ActiveFlow.Idle,
+                            enabled = formEnabled,
                             identityLocked = state.form.selectedSpoolId != null ||
                                 state.form.selectedFilamentId != null,
                             spoolmanConfigured = state.spoolman.urlConfigured,
@@ -299,7 +312,7 @@ fun MainScreen(
                     InnerSectionCard(testTag = "main-more-details-card") {
                         MoreDetailsExpander(
                             expanded = state.form.moreDetailsExpanded,
-                            enabled = state.activeFlow == ActiveFlow.Idle,
+                            enabled = formEnabled,
                             spoolmanConfigured = state.spoolman.urlConfigured,
                             spoolmanReachable = state.spoolman.reachable,
                             // v2.1 — filament-spec edits unlocked on existing-spool path
@@ -325,6 +338,14 @@ fun MainScreen(
                             onPriceChange = viewModel::onPriceChanged,
                             onFullSpoolWeightChange = viewModel::onFullSpoolWeightChanged,
                             onDensityChange = viewModel::onDensityChanged,
+                            location = state.form.location,
+                            locationIsCustom = state.form.locationIsCustom,
+                            locations = locations,
+                            onLocationPick = viewModel::onLocationPicked,
+                            onLocationOtherPick = viewModel::onLocationOtherPicked,
+                            onLocationType = viewModel::onLocationTyped,
+                            showArchive = state.archivableSpoolId != null,
+                            onArchiveClick = viewModel::onArchiveTapped,
                         )
                     }
                     // Save to Spoolman lives at the bottom of the outer Card —
@@ -364,7 +385,7 @@ fun MainScreen(
                     InlineReadWriteRow(
                         isReadInFlight = isReadInFlight,
                         isWriteCancellable = isWriteCancellable,
-                        canRead = state.activeFlow == ActiveFlow.Idle ||
+                        canRead = formEnabled ||
                             state.activeFlow == ActiveFlow.ReadingForPair,
                         canWrite = canWrite,
                         writeMode = state.writeMode,
@@ -905,11 +926,7 @@ internal fun SpoolmanDropdown(
         }
     }
     val selected = spools.firstOrNull { it.id == selectedId }
-    val displayText = if (!enabled) {
-        "Configure Spoolman URL in Settings"
-    } else {
-        selected?.let { spoolSelectedDisplay(it) } ?: "Spools in Spoolman"
-    }
+    val displayText = selected?.let { spoolSelectedDisplay(it) } ?: "Spools in Spoolman"
 
     ExposedDropdownMenuBox(
         expanded = expanded && enabled,

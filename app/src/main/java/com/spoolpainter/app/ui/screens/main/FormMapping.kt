@@ -43,6 +43,7 @@ internal object FormMapping {
         // (U32 B2, U38, issue #25).
         val effectiveSpoolWeight = spool.spool_weight ?: spool.filament.spool_weight
             ?: spool.filament.vendor?.empty_spool_weight
+        val location = spool.location?.trim()?.ifEmpty { null }
         return FormState(
             cardUid = resolvedUid,
             material = materialData,
@@ -81,6 +82,8 @@ internal object FormMapping {
             prefilledTempRanges = tempRanges,
             prefilledPriceMajor = effectivePrice,
             prefilledEmptySpoolWeightG = effectiveSpoolWeight,
+            location = location,
+            prefilledLocation = location,
         )
     }
 

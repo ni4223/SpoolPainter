@@ -6,6 +6,7 @@ import com.spoolpainter.app.data.remote.spoolman.SpoolmanOutcome
 import com.spoolpainter.app.data.remote.spoolman.SpoolmanRepository
 import com.spoolpainter.app.data.remote.spoolman.UrlNotConfiguredException
 import com.spoolpainter.app.ui.screens.main.FormState
+import com.spoolpainter.app.ui.screens.main.changedLocation
 import com.spoolpainter.app.ui.screens.main.initialWeightToSend
 import com.spoolpainter.app.ui.screens.main.toExpanderOverrides
 import javax.inject.Inject
@@ -99,7 +100,8 @@ open class SaveToSpoolmanUseCase @Inject constructor(
             val remDirty = rem != null && rem != remPrefilled
             val emptyDirty = empty != null && empty != emptyPrefilled
             val priceDirty = price != pricePrefilled
-            if (remDirty || emptyDirty || priceDirty) {
+            val location = snapshot.form.changedLocation
+            if (remDirty || emptyDirty || priceDirty || location != null) {
                 // U32 B3/FN2: set this spool's initial weight (never the
                 // filament's weight) in the same PATCH when Spoolman would
                 // cap or reject the remaining edit.
@@ -108,6 +110,7 @@ open class SaveToSpoolmanUseCase @Inject constructor(
                     remaining_weight = rem.takeIf { remDirty },
                     spool_weight = empty.takeIf { emptyDirty },
                     price = price.takeIf { priceDirty },
+                    location = location,
                 )
                 when (val patch = spoolman.patchSpoolFields(spoolId, body)) {
                     is SpoolmanOutcome.Success -> dirty = true

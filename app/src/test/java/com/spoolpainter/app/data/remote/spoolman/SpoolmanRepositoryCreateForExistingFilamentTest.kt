@@ -55,6 +55,15 @@ class SpoolmanRepositoryCreateForExistingFilamentTest {
         assertEquals(1, createCalls.size)
     }
 
+    // U39 D5.
+    @Test
+    fun `the location is sent with the new spool`() = runTest {
+        val h = SpoolmanRepositoryHarness(tempFolder)
+        primeFilament(h, baseFilament)
+        h.repository.createSpoolForExistingFilament(5, ExpanderOverrides(spoolLocation = "Shelf A"))
+        assertEquals("Shelf A", h.fakeApi.spoolList.single().location)
+    }
+
     @Test
     fun `happy path — expander deltas → patchFilament for changed fields then createSpool`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)

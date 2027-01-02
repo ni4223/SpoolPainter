@@ -263,6 +263,18 @@ class FormMappingTest {
         assertEquals(172f, form.prefilledEmptySpoolWeightG)
     }
 
+    // U39
+    @Test
+    fun `fromSpoolman loads the location trimmed, blank as none`() {
+        fun map(l: String?) = FormMapping.fromSpoolman(
+            SpoolmanSpool(id = 1, location = l, filament = SpoolmanFilament(id = 10, material = "PLA")), uid, false,
+        )
+        assertEquals("Shelf A", map(" Shelf A ").location)
+        assertEquals("Shelf A", map(" Shelf A ").prefilledLocation)
+        assertNull(map("  ").location)
+        assertNull(map(null).location)
+    }
+
     @Test
     fun `fromSpoolman keeps a per-spool empty weight of zero`() {
         // A refill with no spool: 0 is a real value, not "unset".

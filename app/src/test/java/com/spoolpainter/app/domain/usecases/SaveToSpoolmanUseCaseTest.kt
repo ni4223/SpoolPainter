@@ -225,6 +225,41 @@ class SaveToSpoolmanUseCaseTest {
         assertEquals(null, body?.remaining_weight)
     }
 
+    // U39 D4, D7
+    @Test
+    fun `location is sent trimmed when changed, never when empty or the same`() = runTest {
+        spoolman.nextApplyOverridesToFilamentOfSpoolResult =
+            SpoolmanOutcome.Success(FilamentPatchResult(sampleSpool.filament, wrote = false))
+        val form = FormMapping.fromSpoolman(
+            sampleSpool.copy(location = "Shelf A "), currentUid = null, rawWriteMode = false,
+        )
+
+        for (same in listOf(form, form.copy(location = " Shelf A "), form.copy(location = null), form.copy(location = "  "))) {
+            val result = useCase.invoke(input(same))
+            assertTrue("'${same.location}' got $result", result is SaveToSpoolmanResult.NoChanges)
+        }
+        assertEquals(0, spoolman.patchSpoolFieldsCalls)
+
+        useCase.invoke(input(form.copy(location = " Shelf B ")))
+        assertEquals(
+            com.spoolpainter.app.data.remote.spoolman.SpoolPatchBody(location = "Shelf B"),
+            spoolman.lastPatchSpoolFields?.second,
+        )
+    }
+
+    @Test
+    fun `location goes with a new spool of an existing and of a new filament`() = runTest {
+        spoolman.nextCreateSpoolForExistingFilamentResult = SpoolmanOutcome.Success(sampleSpool)
+        spoolman.nextCreateSpoolResult = SpoolmanOutcome.Success(sampleSpool)
+        val form = baseForm.copy(location = " Shelf A ")
+
+        useCase.invoke(input(form.copy(selectedFilamentId = 7)))
+        assertEquals("Shelf A", spoolman.lastCreateForExisting?.second?.spoolLocation)
+
+        useCase.invoke(input(form))
+        assertEquals("Shelf A", spoolman.lastCreateRequest?.expanderOverrides?.spoolLocation)
+    }
+
     @Test
     fun `new-filament path POSTs createSpoolForNewFilamentBundle`() = runTest {
         val newSpool = sampleSpool.copy(id = 99)

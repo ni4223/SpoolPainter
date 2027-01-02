@@ -237,6 +237,7 @@ class FakeSpoolmanApi : SpoolmanApi {
         val spool = SpoolmanSpool(
             id = nextSpoolId++,
             filament = filament,
+            location = body.location,
             extra = body.extra,
         )
         spoolList += spool
@@ -260,7 +261,12 @@ class FakeSpoolmanApi : SpoolmanApi {
         }
         val idx = spoolList.indexOfFirst { it.id == spoolId }
         if (idx < 0) return Response.error(404, "not found".toResponseBody(null))
-        val updated = spoolList[idx].copy(extra = body.extra)
+        val current = spoolList[idx]
+        val updated = current.copy(
+            extra = body.extra,
+            location = body.location ?: current.location,
+            archived = body.archived ?: current.archived,
+        )
         spoolList[idx] = updated
         return Response.success(updated)
     }

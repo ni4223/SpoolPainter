@@ -137,7 +137,8 @@ fun <T : Any> PinnedActionMenu(
 }
 
 /**
- * The "Other +" pinned action shared by [MaterialPicker] and [BrandPicker] —
+ * The "Other +" pinned action shared by [MaterialPicker], [BrandPicker] and
+ * [LocationPicker] —
  * an Add icon plus a primary-tinted SemiBold label that reveals an inline
  * custom-name field when tapped. Passed as the `pinnedContent` slot so it stays
  * field-adjacent regardless of open direction.

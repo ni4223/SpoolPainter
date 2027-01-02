@@ -4,8 +4,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -34,11 +39,11 @@ import com.spoolpainter.app.domain.models.TempRanges
 import com.spoolpainter.app.ui.screens.main.WeightMethod
 
 /**
- * Collapsed-by-default "Filament metadata ▾" expander hosting three labelled
- * sections: Temperature (nozzle + bed), Weight (Remaining + Measured spool-
+ * Collapsed-by-default "Filament metadata ▾" expander: Location, then
+ * Temperature (nozzle + bed), Weight (Remaining + Measured spool-
  * scope row visible only when an existing spool is selected, plus filament
- * weight + spool weight), and Others (density + price). Empty input on a
- * Float field = null override.
+ * weight + spool weight) and Others (density + price). Empty input on a Float
+ * field = null override. A small Archive button sits under Price.
  *
  * v2.0.2 lockdown (decision J): when [filamentSpecLocked] is true (existing
  * spool OR existing filament selected), filament weight / spool weight /
@@ -86,6 +91,14 @@ fun MoreDetailsExpander(
     onPriceChange: (String) -> Unit,
     onFullSpoolWeightChange: (String) -> Unit,
     onDensityChange: (String) -> Unit,
+    location: String?,
+    locationIsCustom: Boolean,
+    locations: List<String>,
+    onLocationPick: (String) -> Unit,
+    onLocationOtherPick: () -> Unit,
+    onLocationType: (String) -> Unit,
+    showArchive: Boolean,
+    onArchiveClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -119,6 +132,18 @@ fun MoreDetailsExpander(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    if (spoolmanConfigured) {
+                        LocationPicker(
+                            location = location,
+                            isCustom = locationIsCustom,
+                            enabled = enabled && spoolmanReachable,
+                            locations = locations,
+                            onPick = onLocationPick,
+                            onOtherPick = onLocationOtherPick,
+                            onType = onLocationType,
+                        )
+                        HorizontalDivider()
+                    }
                     SectionLabel("Temperature")
                     TempRows(
                         ranges = tempRanges,
@@ -209,6 +234,21 @@ fun MoreDetailsExpander(
                             onChange = onPriceChange,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        // Same look as the header's Clear button. Small and on the
+                        // right, so a tap meant for Save / Update doesn't land on it.
+                        if (showArchive) {
+                            FilledTonalButton(
+                                onClick = onArchiveClick,
+                                enabled = spoolmanFieldsEnabled,
+                                shape = RoundedCornerShape(20.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                                modifier = Modifier
+                                    .align(Alignment.End)
+                                    .heightIn(min = 36.dp)
+                                    .semantics { contentDescription = "Archive spool" }
+                                    .testTag("more-details-archive"),
+                            ) { Text("Archive", maxLines = 1) }
+                        }
                     }
                 }
             }

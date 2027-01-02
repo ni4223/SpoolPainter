@@ -13,6 +13,9 @@ class FakeSaveToSpoolmanUseCase(
         isNewSpool = true,
     )
 
+    /** Set to hold each Save until completed. */
+    var gate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
     var invokeCalls: Int = 0
         private set
     var lastInput: SaveToSpoolmanInput? = null
@@ -21,6 +24,7 @@ class FakeSaveToSpoolmanUseCase(
     override suspend fun invoke(snapshot: SaveToSpoolmanInput): SaveToSpoolmanResult {
         invokeCalls++
         lastInput = snapshot
+        gate?.await()
         return nextResult
     }
 }

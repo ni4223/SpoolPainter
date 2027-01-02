@@ -159,6 +159,24 @@ class TagStoresUseCasesTest {
         assertTrue(h.fakeApi.callLog.none { it.startsWith("patchSpool") })
     }
 
+    // U40 D7: the Archive box says the tag can still be moved.
+    @Test
+    fun `on card_uids, a tag on an archived spool is asked about and moved`() =
+        archivedHolderIsMoved(TagStore.CardUids)
+
+    @Test
+    fun `on native, a tag on an archived spool is asked about and moved`() =
+        archivedHolderIsMoved(TagStore.Native)
+
+    private fun archivedHolderIsMoved(store: TagStore) = runTest {
+        val h = SpoolmanRepositoryHarness(tempFolder)
+        h.fakeApi.seedSpool(1, cardUids = listOf(uid.hex), native = listOf(uid.hex), archived = true)
+        h.fakeApi.seedSpool(2)
+        h.useServer("0.27.1", trusted = store)
+        assertEquals(MoveOnBindUseCase.Outcome.Moved(listOf(1)), moveOnBind(h).invoke(uid, 2))
+        assertEquals(1, confirmer.confirmCalls)
+    }
+
     @Test
     fun `on card_uids, a tag only in native elsewhere is not asked about`() = runTest {
         val h = SpoolmanRepositoryHarness(tempFolder)

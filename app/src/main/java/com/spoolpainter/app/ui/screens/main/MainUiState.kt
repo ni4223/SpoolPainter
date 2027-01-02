@@ -126,7 +126,56 @@ data class FormState(
     // is set, the ViewModel commits remaining = measuredEntry − emptySpool.
     val weightMethod: WeightMethod = WeightMethod.Measured,
     val measuredEntry: Float? = null,
+
+    // U39: where the spool is kept (Spoolman's spool.location). Empty is never
+    // sent. locationIsCustom = "Other" is open and the user types a new name.
+    val location: String? = null,
+    val prefilledLocation: String? = null,
+    val locationIsCustom: Boolean = false,
 )
+
+/** The form's location, trimmed, or null when it is empty. */
+val FormState.enteredLocation: String?
+    get() = location?.trim()?.ifEmpty { null }
+
+/** The location to PATCH on an existing spool, or null when nothing changed. */
+val FormState.changedLocation: String?
+    get() = enteredLocation?.takeIf { it != prefilledLocation }
+
+/**
+ * The form without what belongs to the selected spool alone, for when that
+ * spool is dropped (U39 D6, D12): its location, how much is left on it, and its
+ * own empty weight unless the user changed it. A new spool or filament then
+ * starts from the filament's default. Unchanged when no spool is selected.
+ */
+internal fun MainUiState.formWithoutSelectedSpool(): FormState {
+    val spoolId = form.selectedSpoolId ?: return form
+    val filament = spoolman.spools.firstOrNull { it.id == spoolId }?.filament
+    val resetEmptyWeight = filament != null && form.emptySpoolWeightG == form.prefilledEmptySpoolWeightG
+    return form.copy(
+        selectedSpoolId = null,
+        location = null,
+        prefilledLocation = null,
+        locationIsCustom = false,
+        measuredEntry = null,
+        remainingWeightG = null,
+        prefilledRemainingWeightG = null,
+        initialWeightG = null,
+        usedWeightG = null,
+        emptySpoolWeightG = if (resetEmptyWeight) {
+            filament?.spool_weight ?: filament?.vendor?.empty_spool_weight
+        } else {
+            form.emptySpoolWeightG
+        },
+    )
+}
+
+/** The selected spool's id when it can be archived: saved and not archived yet. */
+val MainUiState.archivableSpoolId: Int?
+    get() = form.selectedSpoolId?.takeIf { id -> spoolman.spools.none { it.id == id && it.archived } }
+
+/** U40: the open "Archive spool?" box. [inFlight] while Spoolman is asked. */
+data class ArchiveConfirm(val spoolId: Int, val inFlight: Boolean = false)
 
 /**
  * U13 (Cluster A) — which weight measurement the user is entering. Spoolman
@@ -175,6 +224,7 @@ fun FormState.toExpanderOverrides(): ExpanderOverrides {
         return ExpanderOverrides(
             spoolWeightForSpool = emptySpoolWeightG,
             spoolPrice = priceMajor,
+            spoolLocation = enteredLocation,
             variant = variant?.takeIf { it.isNotBlank() },
         )
     }
@@ -189,6 +239,7 @@ fun FormState.toExpanderOverrides(): ExpanderOverrides {
         spoolWeightForSpool = emptySpoolWeightG,
         price = priceMajor,
         spoolPrice = priceMajor,
+        spoolLocation = enteredLocation,
         variant = variant?.takeIf { it.isNotBlank() },
     )
 }

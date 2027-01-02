@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.spoolpainter.app.data.local.MaterialBrandRepository
 import com.spoolpainter.app.data.local.SettingsRepository
+import com.spoolpainter.app.data.remote.spoolman.SpoolPatchBody
 import com.spoolpainter.app.data.remote.spoolman.SpoolmanOutcome
 import com.spoolpainter.app.data.remote.spoolman.SpoolmanRepository
 import com.spoolpainter.app.data.remote.spoolman.UrlNotConfiguredException
@@ -46,6 +47,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -109,6 +111,14 @@ class MainViewModel @Inject constructor(
     private var selectionFormSnapshot: FormState? = null
     private val _saveInFlight = MutableStateFlow(false)
     val saveInFlight: StateFlow<Boolean> = _saveInFlight.asStateFlow()
+
+    private val _archiveConfirm = MutableStateFlow<ArchiveConfirm?>(null)
+    val archiveConfirm: StateFlow<ArchiveConfirm?> = _archiveConfirm.asStateFlow()
+
+    /** U39: the locations the user's spools already have, for the picker. */
+    val locations: StateFlow<List<String>> = spoolman.spools
+        .map(::spoolLocations)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, spoolLocations(spoolman.spools.value))
     private var priorActiveFlow: ActiveFlow? = null
     // UI-02: passive-tap hint. The hint is suppressed when the user has acted
     // (Read pressed, spool picked, write started). When the user keeps tapping
@@ -252,8 +262,9 @@ class MainViewModel @Inject constructor(
      * who typed a brand under "Other" and nothing else must still be able to clear.
      */
     val canClear: StateFlow<Boolean> =
-        combine(_state, _customMaterial, _customBrand) { s, customMaterial, customBrand ->
-            s.cleared() != s || customMaterial.isNotEmpty() || customBrand.isNotEmpty()
+        combine(_state, _customMaterial, _customBrand, _saveInFlight) { s, customMaterial, customBrand, saving ->
+            // Not during a Save, Read or Write: its result would land on the cleared form.
+            !saving && s.activeFlow == ActiveFlow.Idle && (s.cleared() != s || customMaterial.isNotEmpty() || customBrand.isNotEmpty())
         }
             .distinctUntilChanged()
             .stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -353,6 +364,31 @@ class MainViewModel @Inject constructor(
                 .collect { value ->
                     _state.update { it.copy(spoolman = it.spoolman.copy(urlConfigured = value)) }
                 }
+        }
+        // Spool and filament ids mean nothing on another server: drop a selection
+        // when the address changes, so Save and Archive can't hit the wrong one.
+        // A Save, Read or Write still running would bring the old id back: stop it.
+        viewModelScope.launch {
+            settings.settings.map { it.url }.distinctUntilChanged().drop(1).collect {
+                saveJob?.cancel()
+                if (_state.value.activeFlow != ActiveFlow.Idle) {
+                    readJob?.cancel()
+                    cancelWriteInFlight()
+                }
+                val form = _state.value.form
+                if (form.selectedSpoolId != null || form.selectedFilamentId != null) {
+                    onClearAll()
+                } else {
+                    // Typed values stay, but a scan's spools are the old server's.
+                    _state.update {
+                        it.copy(
+                            ambiguity = null,
+                            scanSuggestedSpoolIds = emptyList(),
+                            scanSuggestedFilamentIds = emptyList(),
+                        )
+                    }
+                }
+            }
         }
         viewModelScope.launch {
             settings.settings
@@ -526,7 +562,7 @@ class MainViewModel @Inject constructor(
             cancelReadInFlight()
             return
         }
-        if (current != ActiveFlow.Idle) return
+        if (current != ActiveFlow.Idle || _saveInFlight.value) return
         if (!nfc.hasNfcHardware()) {
             _effects.trySend(UiEffect.ShowSnackbar(NfcRepository.NO_NFC_HARDWARE_MESSAGE))
             return
@@ -657,7 +693,7 @@ class MainViewModel @Inject constructor(
                         java.io.IOException("Save timed out"),
                     ),
                 )
-                applySaveResult(result)
+                applySaveResult(result, savedForm = form)
             } finally {
                 _saveInFlight.value = false
             }
@@ -830,10 +866,7 @@ class MainViewModel @Inject constructor(
             // previews based on the still-selected filament.
             _state.update { current ->
                 current.copy(
-                    form = current.form.copy(
-                        selectedSpoolId = null,
-                        remainingWeightG = null,
-                        prefilledRemainingWeightG = null,
+                    form = current.formWithoutSelectedSpool().copy(
                         prefilledPriceMajor = null,
                         prefilledEmptySpoolWeightG = null,
                     ),
@@ -980,16 +1013,14 @@ class MainViewModel @Inject constructor(
             // flow this is a no-op, since picking a filament already cleared the
             // spool selection.
             //
-            // Nothing else is cleared. The prefilled* snapshots are spool-scope
+            // Nothing else is cleared, except what belongs to the dropped spool
+            // alone (formWithoutSelectedSpool). The prefilled* snapshots are spool-scope
             // dirty flags read only behind `if (!isNewSpool)` in
             // SaveToSpoolmanUseCase, which a create-path save never reaches.
             // "Reset every field" now lives in onClearAll().
             _state.update { current ->
                 current.copy(
-                    form = current.form.copy(
-                        selectedFilamentId = null,
-                        selectedSpoolId = null,
-                    ),
+                    form = current.formWithoutSelectedSpool().copy(selectedFilamentId = null),
                     spoolman = current.spoolman.copy(selectedSpoolId = null),
                 )
             }
@@ -999,7 +1030,7 @@ class MainViewModel @Inject constructor(
             val prefilled = FormMapping.fromFilament(filament, current.form.rawWriteMode).copy(
                 cardUid = current.form.cardUid,
                 moreDetailsExpanded = current.form.moreDetailsExpanded,
-            )
+            ).keepingLocationOf(current)
             current.copy(
                 form = prefilled,
                 spoolman = current.spoolman.copy(selectedSpoolId = null),
@@ -1062,6 +1093,61 @@ class MainViewModel @Inject constructor(
     fun onPriceChanged(s: String) = updateFloatField(s) { form, v -> form.copy(priceMajor = v) }
     fun onFullSpoolWeightChanged(s: String) = updateFloatField(s) { form, v -> form.copy(fullSpoolWeightG = v) }
     fun onDensityChanged(s: String) = updateFloatField(s) { form, v -> form.copy(densityGPerCm3 = v) }
+
+    fun onLocationPicked(value: String) {
+        _state.update { it.copy(form = it.form.copy(location = value, locationIsCustom = false)) }
+    }
+
+    /** "Other": an empty box to type a new location in. */
+    fun onLocationOtherPicked() {
+        if (_state.value.form.locationIsCustom) return // already open: keep what was typed
+        _state.update { it.copy(form = it.form.copy(location = null, locationIsCustom = true)) }
+    }
+
+    fun onLocationTyped(value: String) {
+        _state.update { it.copy(form = it.form.copy(location = value.take(LOCATION_MAX_LENGTH))) }
+    }
+
+    /** U40: open the "Archive spool?" box for the selected spool. */
+    fun onArchiveTapped() {
+        val state = _state.value
+        if (state.activeFlow != ActiveFlow.Idle || _saveInFlight.value) return
+        val spoolId = state.archivableSpoolId ?: return
+        _archiveConfirm.value = ArchiveConfirm(spoolId)
+    }
+
+    fun onArchiveDismissed() {
+        _archiveConfirm.update { box -> box?.takeIf { it.inFlight } }
+    }
+
+    /**
+     * Archives the spool named in the box. The box stays open until Spoolman
+     * answers, so nothing else can be picked and then cleared by a late reply.
+     */
+    fun onArchiveConfirmed() {
+        val box = _archiveConfirm.value ?: return
+        if (box.inFlight || _saveInFlight.value) return
+        _archiveConfirm.value = box.copy(inFlight = true)
+        viewModelScope.launch {
+            try {
+                val outcome = withTimeoutOrNull(writeTimeoutMs) {
+                    spoolman.patchSpoolFields(box.spoolId, SpoolPatchBody(archived = true))
+                }
+                val message = when {
+                    outcome is SpoolmanOutcome.Success && outcome.data.archived -> {
+                        onClearAll()
+                        "Spool #${box.spoolId} archived."
+                    }
+                    outcome is SpoolmanOutcome.HttpError && outcome.code < 500 -> humanReadable(outcome)
+                    // No usable reply: Spoolman may have archived it anyway.
+                    else -> "Couldn't confirm the archive. Pull down to refresh."
+                }
+                _effects.trySend(UiEffect.ShowSnackbar(message))
+            } finally {
+                _archiveConfirm.value = null
+            }
+        }
+    }
 
     /**
      * U13 (Cluster A) — pick the weight measurement method. Switching the
@@ -1350,7 +1436,8 @@ class MainViewModel @Inject constructor(
                 val (spoolIds, filamentIds) = computeScanSuggestions(result.payload)
                 _state.update { current ->
                     current.copy(
-                        form = FormMapping.fromOpenSpool(result.uid, result.payload, current.form.rawWriteMode),
+                        form = FormMapping.fromOpenSpool(result.uid, result.payload, current.form.rawWriteMode)
+                            .keepingLocationOf(current),
                         spoolman = current.spoolman.copy(selectedSpoolId = null),
                         ambiguity = null,
                         activeFlow = ActiveFlow.Idle,
@@ -1394,11 +1481,10 @@ class MainViewModel @Inject constructor(
                         // null — the user picks the Spoolman target deliberately,
                         // then Save+Map-tag pairs it via U13's vendor write path.
                         FormMapping.fromOpenSpool(result.uid, parsedHint, current.form.rawWriteMode)
+                            .keepingLocationOf(current)
                     } else {
-                        current.form.copy(
-                            cardUid = result.uid,
-                            selectedSpoolId = if (isVendor) null else current.form.selectedSpoolId,
-                        )
+                        (if (isVendor) current.formWithoutSelectedSpool() else current.form)
+                            .copy(cardUid = result.uid)
                     }
                     current.copy(
                         form = nextForm,
@@ -1590,28 +1676,33 @@ class MainViewModel @Inject constructor(
      * select the spool in the dropdown + pin form selection so the next Write
      * tap appends to it. Snackbar copy varies on new vs existing.
      */
-    private fun applySaveResult(result: SaveToSpoolmanResult) {
+    private fun applySaveResult(result: SaveToSpoolmanResult, savedForm: FormState) {
+        // Another spool or filament was picked while Spoolman was answering: the
+        // form is no longer the one that was saved, so leave it alone.
+        val sameForm = _state.value.form.let {
+            it.selectedSpoolId == savedForm.selectedSpoolId && it.selectedFilamentId == savedForm.selectedFilamentId
+        }
         when (result) {
             is SaveToSpoolmanResult.Success.Saved -> {
-                _state.update { current ->
+                if (sameForm) _state.update { current ->
                     val filamentId = current.spoolman.spools
                         .firstOrNull { it.id == result.spoolId }?.filament?.id
                     val updatedForm = current.form.copy(
                         selectedSpoolId = result.spoolId,
                         selectedFilamentId = filamentId ?: current.form.selectedFilamentId,
-                        // Refresh prefilled snapshots to current values so a
-                        // follow-up Save with no further edits is a no-op.
-                        prefilledRemainingWeightG = current.form.remainingWeightG,
+                        // Refresh prefilled snapshots to the values just saved, so a
+                        // follow-up Save sends only what was edited since the tap.
+                        prefilledRemainingWeightG = savedForm.remainingWeightG,
                         // U32 B3/FN2: mirror the initial weight Save just sent.
                         initialWeightG = if (result.isNewSpool) {
-                            current.form.initialWeightG
+                            savedForm.initialWeightG
                         } else {
-                            current.form.initialWeightToSend() ?: current.form.initialWeightG
+                            savedForm.initialWeightToSend() ?: savedForm.initialWeightG
                         },
-                        prefilledTempRanges = current.form.tempRanges,
-                        prefilledPriceMajor = current.form.priceMajor,
-                        prefilledEmptySpoolWeightG = current.form.emptySpoolWeightG,
-                    )
+                        prefilledTempRanges = savedForm.tempRanges,
+                        prefilledPriceMajor = savedForm.priceMajor,
+                        prefilledEmptySpoolWeightG = savedForm.emptySpoolWeightG,
+                    ).withStoredLocation(current.form.enteredLocation ?: current.form.prefilledLocation)
                     current.copy(
                         form = updatedForm,
                         spoolman = current.spoolman.copy(selectedSpoolId = result.spoolId),
@@ -1629,6 +1720,8 @@ class MainViewModel @Inject constructor(
                 _effects.trySend(UiEffect.ShowSnackbar(msg))
             }
             is SaveToSpoolmanResult.NoChanges -> {
+                // An emptied location isn't saved (U39 D4): show the stored one.
+                if (sameForm) _state.update { it.copy(form = it.form.withStoredLocation(it.form.prefilledLocation)) }
                 // U32 B2: never claim "Updated" when nothing was written.
                 _effects.trySend(UiEffect.ShowSnackbar("No changes to save for spool #${result.spoolId}."))
             }
@@ -1640,6 +1733,15 @@ class MainViewModel @Inject constructor(
             }
         }
     }
+
+    /** Keeps a location entered for a new spool (U39 D6), never a selected spool's. */
+    private fun FormState.keepingLocationOf(state: MainUiState): FormState {
+        val kept = state.formWithoutSelectedSpool()
+        return copy(location = kept.location, locationIsCustom = kept.locationIsCustom)
+    }
+
+    private fun FormState.withStoredLocation(stored: String?): FormState =
+        copy(location = stored, prefilledLocation = stored, locationIsCustom = false)
 
     /**
      * U13 §11 — sheet's "Pair another" button. Behaves as a toggle when a
@@ -1991,6 +2093,9 @@ class MainViewModel @Inject constructor(
         const val WRITE_TIMEOUT_MS_DEFAULT: Long = 15_000L
         const val AMBIENT_HINT_COOLDOWN_MS: Long = 15_000L
 
+        /** Spoolman's limit for spool.location. */
+        const val LOCATION_MAX_LENGTH = 64
+
         /**
          * Dead-man cap for the NFC flows. The real "how long do we wait for
          * a tap" UX budget now lives INSIDE the use cases via
@@ -2011,6 +2116,12 @@ class MainViewModel @Inject constructor(
         const val TAG_REDERIVE = "SpoolRederive"
     }
 }
+
+/** The distinct locations of [spools], trimmed, without blanks, A to Z (U39 D3). */
+internal fun spoolLocations(spools: List<SpoolmanSpool>): List<String> =
+    spools.mapNotNull { it.location?.trim()?.ifEmpty { null } }
+        .distinct()
+        .sortedWith(String.CASE_INSENSITIVE_ORDER)
 
 /**
  * U24 (UI-59) — the slice of [MainUiState] that can change which filaments the

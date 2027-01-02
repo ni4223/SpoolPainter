@@ -408,6 +408,19 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `another server address clears AmbiguityState`() = runTest {
+        val vm = newVm()
+        nfc.setBufferedTap(NfcResult.Success(sampleUid, TagClassification.Blank))
+        spoolman.nextFindSpoolsByCardUidResult =
+            SpoolmanOutcome.Success(listOf(sampleSpool, anotherSpool))
+        vm.onReadTapped()
+        assertNotNull(vm.state.value.ambiguity)
+
+        settings.pushSettings(Settings(url = "http://other:8000"))
+        assertNull(vm.state.value.ambiguity)
+    }
+
+    @Test
     fun `lastSeenTag uid is mirrored into form cardUid for ambient surfacing`() = runTest {
         val vm = newVm()
         nfc.pushLastSeenTag(TagBuffer(sampleUid, TagClassification.Blank, capturedAtEpochMs = 0L))
