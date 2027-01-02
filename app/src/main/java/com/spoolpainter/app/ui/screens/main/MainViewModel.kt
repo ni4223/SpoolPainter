@@ -262,9 +262,9 @@ class MainViewModel @Inject constructor(
      * who typed a brand under "Other" and nothing else must still be able to clear.
      */
     val canClear: StateFlow<Boolean> =
-        combine(_state, _customMaterial, _customBrand, _saveInFlight) { s, customMaterial, customBrand, saving ->
-            // Not during a Save, Read or Write: its result would land on the cleared form.
-            !saving && s.activeFlow == ActiveFlow.Idle && (s.cleared() != s || customMaterial.isNotEmpty() || customBrand.isNotEmpty())
+        combine(_state, _customMaterial, _customBrand) { s, customMaterial, customBrand ->
+            // Not during a Read or Write: its result would land on the cleared form.
+            s.activeFlow == ActiveFlow.Idle && (s.cleared() != s || customMaterial.isNotEmpty() || customBrand.isNotEmpty())
         }
             .distinctUntilChanged()
             .stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -1060,6 +1060,11 @@ class MainViewModel @Inject constructor(
         _state.update { it.cleared() }
         _customMaterial.value = ""
         _customBrand.value = ""
+    }
+
+    /** The Clear button. Waits for a Save: its reply would land on the cleared form. */
+    fun onClearTapped() {
+        if (!_saveInFlight.value) onClearAll()
     }
 
     fun onMoreDetailsToggled() {

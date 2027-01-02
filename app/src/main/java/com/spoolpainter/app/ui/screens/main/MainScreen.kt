@@ -108,8 +108,12 @@ fun MainScreen(
     val brands by viewModel.brands.collectAsStateWithLifecycle()
     val locations by viewModel.locations.collectAsStateWithLifecycle()
     val saveInFlight by viewModel.saveInFlight.collectAsStateWithLifecycle()
-    // Locked during a Save too: an edit made then could be lost or mixed up.
-    val formEnabled = state.activeFlow == ActiveFlow.Idle && !saveInFlight
+    val formEnabled = state.activeFlow == ActiveFlow.Idle
+    // During a Save these taps do nothing: the edit could be lost or end up on
+    // another spool. Not greyed out, because that flickers on every Save.
+    fun unlessSaving(action: () -> Unit) {
+        if (!saveInFlight) action()
+    }
     val archiveConfirm by viewModel.archiveConfirm.collectAsStateWithLifecycle()
     val isSpoolmanRefreshing by viewModel.isSpoolmanRefreshing.collectAsStateWithLifecycle()
     val repairConfirmState by repairConfirmViewModel.uiState.collectAsStateWithLifecycle()
@@ -199,7 +203,7 @@ fun MainScreen(
             MainLogoHeader(
                 colorHex = state.form.colorHex,
                 onSettingsClick = viewModel::onSettingsTapped,
-                onClearAllClick = viewModel::onClearAll,
+                onClearAllClick = viewModel::onClearTapped,
                 canClear = canClear,
             )
             BannerSlot(state.banner)
@@ -259,7 +263,7 @@ fun MainScreen(
                                 sortDirection = state.spoolSortDirection,
                                 selectedId = state.spoolman.selectedSpoolId,
                                 enabled = formEnabled && state.spoolman.reachable,
-                                onSelect = viewModel::onSpoolSelected,
+                                onSelect = { spool -> unlessSaving { viewModel.onSpoolSelected(spool) } },
                                 selectedFilamentId = state.form.selectedFilamentId,
                                 scanSuggestedSpoolIds = state.scanSuggestedSpoolIds,
                             )
@@ -282,7 +286,7 @@ fun MainScreen(
                             filamentSortDirection = state.filamentSortDirection,
                             suggestedFilamentIds = suggestedFilamentIds,
                             onChange = { change ->
-                                when (change) {
+                                if (!saveInFlight) when (change) {
                                     is FormChange.MaterialPicked -> viewModel.onMaterialPicked(change.value)
                                     is FormChange.CustomMaterialChanged -> viewModel.onCustomMaterialChanged(change.value)
                                     is FormChange.BrandPicked -> viewModel.onBrandPicked(change.value)
@@ -341,9 +345,9 @@ fun MainScreen(
                             location = state.form.location,
                             locationIsCustom = state.form.locationIsCustom,
                             locations = locations,
-                            onLocationPick = viewModel::onLocationPicked,
-                            onLocationOtherPick = viewModel::onLocationOtherPicked,
-                            onLocationType = viewModel::onLocationTyped,
+                            onLocationPick = { value -> unlessSaving { viewModel.onLocationPicked(value) } },
+                            onLocationOtherPick = { unlessSaving(viewModel::onLocationOtherPicked) },
+                            onLocationType = { value -> unlessSaving { viewModel.onLocationTyped(value) } },
                             showArchive = state.archivableSpoolId != null,
                             onArchiveClick = viewModel::onArchiveTapped,
                         )
@@ -355,7 +359,7 @@ fun MainScreen(
                         SaveToSpoolmanButton(
                             enabled = canSave,
                             onClick = viewModel::onSaveTapped,
-                            label = if (canSave) {
+                            label = if (canSave || saveInFlight) {
                                 computeSaveLabel(
                                     selectedSpoolId = state.spoolman.selectedSpoolId,
                                     selectedFilamentId = state.form.selectedFilamentId,

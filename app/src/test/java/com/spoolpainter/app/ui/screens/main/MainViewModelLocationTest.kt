@@ -177,12 +177,13 @@ class MainViewModelLocationTest {
         val vm = vmWithSpool()
         fakeSave.gate = CompletableDeferred()
         vm.onSaveTapped()
-        assertFalse(vm.canClear.value)
+        vm.onClearTapped()
         vm.onReadTapped()
         assertEquals(ActiveFlow.Idle, vm.state.value.activeFlow)
         assertEquals(42, vm.form.selectedSpoolId)
         fakeSave.gate?.complete(Unit)
-        assertTrue(vm.canClear.value)
+        vm.onClearTapped()
+        assertNull(vm.form.selectedSpoolId)
     }
 
     @Test fun `another server address drops the selected spool but not a typed form`() = runTest {
