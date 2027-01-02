@@ -1185,7 +1185,7 @@ testing). Not in it: PR #27 (Location).
 ### 2027-01-01 — U39 + U40 coded: spool location, archive (UI-81, UI-15 / UI-36)
 
 2.5.2 version and notes pushed (`5759675`); the maintainer has uploaded it to Play.
-No tag or GitHub release yet.
+No tag or GitHub release of its own; the 2.6.0 notes cover it.
 
 U39 (Location picker like Brand) and U40 (Archive button with a confirmation,
 spools only) are coded on `v2` and ship in **2.6.0 (123)**. Three reviewers read the code;
@@ -1207,8 +1207,9 @@ fixed from their findings:
 and the Archive pop-up (Cancel) are right. The Archive button's spot and the pop-up
 text went through several rounds with the maintainer (U40 D1, D3).
 
-Signed AAB + APK built; notes in `operations/v2.6.0-release-notes.md`. **Play upload
-is the maintainer's.**
+**2.6.0 (123) released on GitHub** (tag `v2.6.0` on `45fe730`, Latest) with the signed
+AAB + APK; notes in `operations/v2.6.0-release-notes.md`. **Play upload is the
+maintainer's.**
 
 **Open**: a real location save and a real archive on a test spool (U39 S10, U40 S6);
 close PR #27 and issue #25.
