@@ -3,7 +3,7 @@
 
 Android app for managing 3D printer filament spools via NFC tags. Reads / writes filament metadata in [OpenSpool](https://openspool.io/) format and syncs with a self-hosted [Spoolman](https://github.com/Donkie/Spoolman) inventory.
 
-`v2.6.0` · `applicationId` `com.spoolpainter.app` · `minSdk 29` (Android 10+) · `targetSdk 36`
+`v2.6.1` · `applicationId` `com.spoolpainter.app` · `minSdk 29` (Android 10+) · `targetSdk 36`
 
 ### [Get it on Google Play](https://play.google.com/store/apps/details?id=com.spoolpainter.app)
 
@@ -42,6 +42,11 @@ It is a single-user, sideloadable Android app. No accounts, no cloud, no analyti
 | Type to search the pickers |
 |---|
 | ![Spool picker filtered live by a typed query](screenshots/11-search.png) |
+
+## What's new in v2.6.1
+
+- **No more flicker when saving.** The form no longer greys out for a moment on every save.
+- Includes the empty spool weight fix from 2.5.2, and Location and Archive from 2.6.0 (below).
 
 ## What's new in v2.6.0
 

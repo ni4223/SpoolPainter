@@ -65,7 +65,7 @@ becomes a location once a spool uses it. Nothing has to be created first.
       again; a name typed with spaces and saved twice reports no changes the
       second time; the picker is off during a Save.
 - [x] S9 Full unit tests, lint, debug build, independent review.
-- [ ] S10 Phone check: an existing spool shows its location; pick another; type a
+- [x] S10 (maintainer, 2027-01-01) Phone check: an existing spool shows its location; pick another; type a
       new one; create a spool with one. This writes to Spoolman, so it uses a
       test spool the maintainer agrees to.
 - [ ] S11 Docs, commit, push, close PR #27 (needs the maintainer's OK).

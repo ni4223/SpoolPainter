@@ -1211,5 +1211,14 @@ text went through several rounds with the maintainer (U40 D1, D3).
 AAB + APK; notes in `operations/v2.6.0-release-notes.md`. **Play upload is the
 maintainer's.**
 
-**Open**: a real location save and a real archive on a test spool (U39 S10, U40 S6);
-close PR #27 and issue #25.
+The maintainer checked everything on the phone. They saw the form flicker during a
+Save: 2.6.0 greyed it out. Now taps that could mix up spools are ignored for that
+moment instead, and nothing greys out but the Save button. Independent review: no
+problem in normal use; two rare cases left as is (a letter typed into Variant, or a
+colour picked in the wheel, during a Save is ignored).
+
+**2.6.1 (124) released on GitHub** (tag `v2.6.1`, Latest), 860 unit tests, 0
+failures; notes in `operations/v2.6.1-release-notes.md`. **Play upload is the
+maintainer's.**
+
+**Open**: close PR #27 and issue #25.

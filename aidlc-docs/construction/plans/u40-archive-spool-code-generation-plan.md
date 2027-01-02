@@ -45,6 +45,6 @@ sends the PATCH. Spoolman stores `archived` as true or false on the spool
       Save; the box stays until the reply; the spool in the title is the one sent;
       moving a tag off an archived spool asks first, in both tag stores.
 - [x] S5 Full unit tests, lint, debug build, independent review.
-- [ ] S6 Phone check on a test spool the maintainer agrees to, then unarchive it
+- [x] S6 (maintainer, 2027-01-01) Phone check on a test spool the maintainer agrees to, then unarchive it
       in Spoolman.
 - [ ] S7 Docs, commit, push (needs the maintainer's OK).
