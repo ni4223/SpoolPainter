@@ -1181,3 +1181,34 @@ U38 (empty weight) on top of 2.5.1. 821 unit tests, 0 failures; lint passed.
 Signed AAB + APK built with the upload key. Play text in
 `operations/v2.5.2-release-notes.md`. **Play upload is the maintainer's** (Open
 testing). Not in it: PR #27 (Location).
+
+### 2027-01-01 — U39 + U40 coded: spool location, archive (UI-81, UI-15 / UI-36)
+
+2.5.2 version and notes pushed (`5759675`); the maintainer has uploaded it to Play.
+No tag or GitHub release yet.
+
+U39 (Location picker like Brand) and U40 (Archive button with a confirmation,
+spools only) are coded on `v2` and ship in **2.6.0 (123)**. Three reviewers read the code;
+fixed from their findings:
+
+- a dropped spool's weights no longer carry over to a new spool;
+- a tag read keeps a location already picked for a new spool;
+- a late Save reply no longer changes a spool picked meanwhile (older bug);
+  Clear and Read wait for the Save;
+- changing the server address drops the selected spool and stops a running Save,
+  Read or Write (older bug);
+- the form is locked during a Save, and an edit made then is no longer marked as
+  saved (older bug);
+- Clear is off while a tag is read or written (older bug);
+- Archive says it couldn't be confirmed on a 5xx reply, or when the reply doesn't
+  show the spool as archived.
+
+860 unit tests, 0 failures; lint passed. Phone check without saving: picker, Other
+and the Archive pop-up (Cancel) are right. The Archive button's spot and the pop-up
+text went through several rounds with the maintainer (U40 D1, D3).
+
+Signed AAB + APK built; notes in `operations/v2.6.0-release-notes.md`. **Play upload
+is the maintainer's.**
+
+**Open**: a real location save and a real archive on a test spool (U39 S10, U40 S6);
+close PR #27 and issue #25.

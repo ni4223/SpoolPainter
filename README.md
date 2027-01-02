@@ -3,7 +3,7 @@
 
 Android app for managing 3D printer filament spools via NFC tags. Reads / writes filament metadata in [OpenSpool](https://openspool.io/) format and syncs with a self-hosted [Spoolman](https://github.com/Donkie/Spoolman) inventory.
 
-`v2.5.2` · `applicationId` `com.spoolpainter.app` · `minSdk 29` (Android 10+) · `targetSdk 36`
+`v2.6.0` · `applicationId` `com.spoolpainter.app` · `minSdk 29` (Android 10+) · `targetSdk 36`
 
 ### [Get it on Google Play](https://play.google.com/store/apps/details?id=com.spoolpainter.app)
 
@@ -42,6 +42,15 @@ It is a single-user, sideloadable Android app. No accounts, no cloud, no analyti
 | Type to search the pickers |
 |---|
 | ![Spool picker filtered live by a typed query](screenshots/11-search.png) |
+
+## What's new in v2.6.0
+
+- **Location.** See and change where a spool is stored, under **Filament metadata**. Pick a location you already use, or **Other** to type a new one. It also works for new spools. An empty field changes nothing in Spoolman.
+- **Archive a spool.** The **Archive** button at the end of **Filament metadata** hides a spool you've finished, after a confirmation. To unarchive it, go to Spoolman.
+- **Saving is safer.** The form is locked for the moment a save takes, so a change made then can't be lost or end up on another spool.
+- **Changing the Spoolman address** in Settings clears the selected spool, so you can't edit the wrong one on the new server.
+
+Thanks to lodged78 for the location idea and the first version (PR #27).
 
 ## What's new in v2.5.2
 
@@ -192,7 +201,7 @@ For release builds (signed APK / AAB), you also need a local keystore at `~/spoo
 
 - **Multi-colour hex.** Support more than one colour per filament (dual / tri-silk spools like Polymaker Panchroma) instead of a single averaged hex.
 - Re-pair flow for changing a spool's material / brand after pairing (today material + brand are locked on existing-spool because changing them means "wrong filament picked"; a re-pair flow lets you switch to a different filament cleanly).
-- Archive a spool / filament from the app (today archiving requires the Spoolman web UI).
+- Archive a filament, or unarchive a spool, from the app (today both require the Spoolman web UI).
 
 ## Tech stack (developer notes)
 
